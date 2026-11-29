@@ -27,6 +27,7 @@ import 'glass_widgets.dart';
 import 'user_profile_screen.dart';
 import 'listing_detail_screen.dart';
 import 'listing_utils.dart';
+import 'fallback_photo.dart';
 import 'green_button.dart';
 
 /// Находит переписку текущего пользователя или создаёт новую.
@@ -1008,35 +1009,65 @@ class _ChatScreenState extends State<ChatScreen> {
               if (_conv?['public_id'] != null)
                 Text('ID чата: ${_conv!['public_id']}',
                     style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
-              // Строка объявления: название и цена. Нажатие открывает объявление.
-              if (_listing != null)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+            ],
+          ),
+        ),
+        // Полоса объявления под шапкой: название и цена. Нажатие открывает объявление.
+        bottom: _listing == null
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(54),
+                child: InkWell(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => ListingDetailScreen(item: _listing!)),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(top: BorderSide(color: AppColors.muted.withValues(alpha: 0.2))),
+                    ),
+                    child: Row(
                       children: [
-                        Text(
-                          (_listing!['title'] as String?) ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w600),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(
+                            width: 42,
+                            height: 42,
+                            child: photoUrl(_listing!) == null
+                                ? FallbackPhoto(item: _listing!)
+                                : Image.network(
+                                    photoUrl(_listing!)!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => FallbackPhoto(item: _listing!),
+                                  ),
+                          ),
                         ),
-                        Text(
-                          priceText(_listing!),
-                          style: TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w700),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                (_listing!['title'] as String?) ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
+                              Text(
+                                priceText(_listing!),
+                                style: TextStyle(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-            ],
-          ),
-        ),
+              ),
         actions: [
           // Контакты собеседника в мессенджерах (только если он разрешил показ)
           if (_peerContacts?.whatsappUri != null)
