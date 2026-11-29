@@ -35,7 +35,6 @@ flutter:
     - assets/logo_base.png
     - assets/logo_stars/
     - assets/welcome_bg.jpg
-    - assets/images/chat_empty.png
     - assets/admin_badge.png
     - assets/photos/
     - assets/generations/
