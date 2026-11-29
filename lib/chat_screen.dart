@@ -489,6 +489,35 @@ class _ChatScreenState extends State<ChatScreen> {
   bool get _isSeller => _conv?['seller_id'] == _me;
 
   /// Собеседник в этом чате (для поддержки статуса нет).
+  /// Пузырёк с тремя точками для пустого чата.
+  Widget _chatBubble(Color color, double w, double h, {Color dotColor = Colors.white}) {
+    return Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(
+          3,
+          (i) => Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(color: dotColor.withValues(alpha: i == 1 ? 1 : 0.7), shape: BoxShape.circle),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Есть ли меню с троеточием в шапке (в поддержке и чате сотрудника его нет).
+  bool get _hasChatMenu => !widget.joinMode && !widget.staffTicket && _conv?['kind'] != 'support';
+
   String? get _otherId {
     final c = _conv;
     final me = _me;
@@ -581,7 +610,10 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       );
     }
-    return Text(_lastSeenText(seen), style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
+    return Text(_lastSeenText(seen),
+        maxLines: 2,
+        overflow: TextOverflow.visible,
+        style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
   static List<String> get _quick => [
@@ -1006,7 +1038,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               if (_statusWidget() != null) _statusWidget()!,
-              if (_conv?['public_id'] != null)
+              // ID чата в шапке только там, где нет меню с троеточием (поддержка, чат сотрудника)
+              if (_conv?['public_id'] != null && !_hasChatMenu)
                 Text('ID чата: ${_conv!['public_id']}',
                     style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
             ],
@@ -1016,18 +1049,20 @@ class _ChatScreenState extends State<ChatScreen> {
         bottom: _listing == null
             ? null
             : PreferredSize(
-                preferredSize: const Size.fromHeight(54),
-                child: InkWell(
+                preferredSize: const Size.fromHeight(70),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(16),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => ListingDetailScreen(item: _listing!)),
                   ),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border(top: BorderSide(color: AppColors.muted.withValues(alpha: 0.2))),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     child: Row(
                       children: [
                         ClipRRect(
@@ -1063,7 +1098,10 @@ class _ChatScreenState extends State<ChatScreen> {
                             ],
                           ),
                         ),
+                        const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                       ],
+                    ),
+                  ),
                     ),
                   ),
                 ),
@@ -1096,7 +1134,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 onDirect: _callDirect,
               ),
             ),
-          if (!widget.joinMode && !widget.staffTicket && _conv?['kind'] != 'support')
+          if (_hasChatMenu)
             PopupMenuButton<String>(
               onSelected: (v) {
                 if (v == 'block') {
@@ -1109,6 +1147,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 }
               },
               itemBuilder: (_) => [
+                if (_conv?['public_id'] != null)
+                  PopupMenuItem(
+                    enabled: false,
+                    child: Text('ID чата: ${_conv!['public_id']}',
+                        style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w500)),
+                  ),
                 if (_otherId != null)
                   PopupMenuItem(
                     value: 'block',
@@ -1201,7 +1245,35 @@ class _ChatScreenState extends State<ChatScreen> {
                 }
                 if (items.isEmpty) {
                   return Center(
-                    child: Text(tr('Напишите первое сообщение', 'Аввалин паёмро нависед'), style: TextStyle(color: AppColors.muted)),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Иллюстрация: два пузырька чата
+                        SizedBox(
+                          width: 150,
+                          height: 110,
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                left: 0,
+                                top: 0,
+                                child: _chatBubble(const Color(0xFF3FAE8F), 96, 70),
+                              ),
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: _chatBubble(Colors.white, 92, 64, dotColor: AppColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          tr('Напишите первое сообщение', 'Аввалин паёмро нависед'),
+                          style: TextStyle(color: AppColors.muted, fontSize: 15),
+                        ),
+                      ],
+                    ),
                   );
                 }
                 return ListView.builder(
