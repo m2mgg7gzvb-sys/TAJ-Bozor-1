@@ -25,6 +25,8 @@ import 'user_complaints.dart';
 import 'theme.dart';
 import 'glass_widgets.dart';
 import 'user_profile_screen.dart';
+import 'listing_detail_screen.dart';
+import 'listing_utils.dart';
 import 'green_button.dart';
 
 /// Находит переписку текущего пользователя или создаёт новую.
@@ -287,15 +289,44 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _showReview = false;
   int _msgCount = -1;
 
+  /// Объявление, к которому относится чат (строка под именем продавца в шапке).
+  Map<String, dynamic>? _listing;
+
+  /// Имя, фото собеседника и объявление для шапки чата.
+  Future<void> _loadOtherHeader() async {
+    final id = _otherId;
+    final listingId = _conv?['listing_id'] as String?;
+    try {
+      if (id != null && !_profiles.containsKey(id)) {
+        final rows = List<Map<String, dynamic>>.from(await Supabase.instance.client
+            .from('profiles')
+            .select('id, name, avatar_url')
+            .eq('id', id));
+        if (mounted && rows.isNotEmpty) setState(() => _profiles[id] = rows.first);
+      }
+      if (listingId != null) {
+        final row = await Supabase.instance.client
+            .from('listings')
+            .select()
+            .eq('id', listingId)
+            .maybeSingle();
+        if (mounted && row != null) setState(() => _listing = Map<String, dynamic>.from(row));
+      }
+    } catch (_) {
+      // Без шапки с именем и объявлением чат всё равно работает
+    }
+  }
+
   Future<void> _loadConv() async {
     try {
       final row = await Supabase.instance.client
           .from('conversations')
-          .select('kind, buyer_id, seller_id, review_dismissed, public_id')
+          .select('kind, buyer_id, seller_id, review_dismissed, public_id, listing_id')
           .eq('id', widget.conversationId)
           .maybeSingle();
       if (!mounted) return;
       setState(() => _conv = row);
+      _loadOtherHeader();
       _loadPresence();
       _loadPeerContacts();
       await _checkReview();
@@ -937,6 +968,27 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: _chatBg,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
+        leadingWidth: _otherId == null ? null : 104,
+        leading: _otherId == null
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BackButton(),
+                  // Аватар продавца: нажатие открывает его профиль.
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openProfile(_otherId!),
+                    child: UserAvatar(
+                      name: (_profiles[_otherId!]?['name'] as String?)?.trim().isNotEmpty == true
+                          ? _profiles[_otherId!]!['name'] as String
+                          : widget.title,
+                      url: _profiles[_otherId!]?['avatar_url'] as String?,
+                      radius: 18,
+                    ),
+                  ),
+                ],
+              ),
         title: GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Нажатие на имя открывает профиль собеседника.
@@ -945,11 +997,43 @@ class _ChatScreenState extends State<ChatScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.title),
+              Text(
+                (_otherId != null &&
+                        (_profiles[_otherId!]?['name'] as String?)?.trim().isNotEmpty == true)
+                    ? _profiles[_otherId!]!['name'] as String
+                    : widget.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
               if (_statusWidget() != null) _statusWidget()!,
               if (_conv?['public_id'] != null)
                 Text('ID чата: ${_conv!['public_id']}',
                     style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
+              // Строка объявления: название и цена. Нажатие открывает объявление.
+              if (_listing != null)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => ListingDetailScreen(item: _listing!)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          (_listing!['title'] as String?) ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          priceText(_listing!),
+                          style: TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
