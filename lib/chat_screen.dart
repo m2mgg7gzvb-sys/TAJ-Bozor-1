@@ -358,7 +358,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (listingId != null) {
         final row = await Supabase.instance.client
             .from('listings')
-            .select()
+            .select(listingSelect)
             .eq('id', listingId)
             .maybeSingle();
         if (mounted && row != null) setState(() => _listing = Map<String, dynamic>.from(row));
