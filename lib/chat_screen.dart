@@ -577,6 +577,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!widget.joinMode) _startStream();
     _loadStaff();
     _loadConv();
+    if (!widget.joinMode) _loadPrefs();
     _ctrl.addListener(_onInputChanged);
     _presenceTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadPresence());
     _startPeerChannel();
@@ -657,18 +658,99 @@ class _ChatScreenState extends State<ChatScreen> {
   bool get _hasChatMenu => !widget.joinMode && !widget.staffTicket && _conv?['kind'] != 'support';
 
   /// Строка меню с иконкой слева, как в образце.
-  PopupMenuItem<String> _menuItem(String value, IconData icon, String text) {
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String text, {Color? color}) {
+    final c = color ?? AppColors.ink;
     return PopupMenuItem<String>(
       value: value,
       height: 48,
       child: Row(
         children: [
-          Icon(icon, size: 20, color: value == 'block' || value == 'complaint' ? AppColors.ruby : AppColors.ink),
+          Icon(icon, size: 20, color: c),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w500))),
+          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w500, color: c))),
         ],
       ),
     );
+  }
+
+  /// Личные настройки переписки (закреплён, уведомления) — хранятся для каждого пользователя.
+  bool _pinned = false;
+  bool _muted = false;
+
+  Future<void> _loadPrefs() async {
+    final db = Supabase.instance.client;
+    final me = db.auth.currentUser?.id;
+    if (me == null) return;
+    try {
+      final row = await db
+          .from('conversation_prefs')
+          .select('pinned, muted')
+          .eq('user_id', me)
+          .eq('conversation_id', widget.conversationId)
+          .maybeSingle();
+      if (!mounted || row == null) return;
+      setState(() {
+        _pinned = row['pinned'] == true;
+        _muted = row['muted'] == true;
+      });
+    } catch (_) {
+      // Без настроек меню работает с значениями по умолчанию
+    }
+  }
+
+  Future<void> _savePrefs(Map<String, dynamic> values) async {
+    final me = Supabase.instance.client.auth.currentUser?.id;
+    if (me == null) return;
+    try {
+      await Supabase.instance.client.from('conversation_prefs').upsert({
+        'user_id': me,
+        'conversation_id': widget.conversationId,
+        ...values,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'user_id,conversation_id');
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('Не удалось сохранить', 'Нигоҳ дошта нашуд'))),
+      );
+    }
+  }
+
+  void _togglePin() {
+    setState(() => _pinned = !_pinned);
+    _savePrefs({'pinned': _pinned});
+  }
+
+  void _toggleMute() {
+    setState(() => _muted = !_muted);
+    _savePrefs({'muted': _muted});
+  }
+
+  /// «Удалить» только прячет переписку у этого пользователя: данные остаются в системе.
+  Future<void> _deleteChat() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('Удалить чат?', 'Гуфтугӯро нест кунед?')),
+        content: Text(tr(
+          'Чат исчезнет из вашего списка. Переписка сохраняется в системе для безопасности и защиты от мошенничества.',
+          'Гуфтугӯ аз феҳристи шумо нопадид мешавад. Муколима барои амният ва муҳофизат аз фиреб дар низом нигоҳ дошта мешавад.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(tr('Отмена', 'Бекор')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(tr('Удалить', 'Нест кардан'), style: TextStyle(color: AppColors.ruby)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _savePrefs({'hidden': true, 'hidden_at': DateTime.now().toUtc().toIso8601String()});
+    if (mounted) Navigator.of(context).pop();
   }
 
   String? get _otherId {
@@ -1296,13 +1378,20 @@ class _ChatScreenState extends State<ChatScreen> {
               shadowColor: AppColors.primary.withValues(alpha: 0.55),
               surfaceTintColor: Colors.transparent,
               shape: const _ArrowMenuShape(),
+              constraints: const BoxConstraints(minWidth: 220, maxWidth: 250),
               offset: const Offset(0, 8),
               onSelected: (v) {
-                if (v == 'block') {
+                if (v == 'pin') {
+                  _togglePin();
+                } else if (v == 'mute') {
+                  _toggleMute();
+                } else if (v == 'block') {
                   _toggleBlock();
                 } else if (v == 'complaint') {
                   final id = _otherId;
                   if (id != null) showUserComplaintDialog(context, id);
+                } else if (v == 'delete') {
+                  _deleteChat();
                 } else {
                   _contactSupport();
                 }
@@ -1337,21 +1426,37 @@ class _ChatScreenState extends State<ChatScreen> {
                       ],
                     ),
                   ),
+                _menuItem(
+                  'pin',
+                  _pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                  _pinned ? tr('Открепить', 'Кушодан') : tr('Закрепить', 'Маҳкам кардан'),
+                ),
+                _menuItem(
+                  'mute',
+                  _muted ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
+                  _muted ? tr('Включить уведомления', 'Фаъол кардани огоҳӣ') : tr('Отключить уведомления', 'Хомӯш кардани огоҳӣ'),
+                ),
                 if (_otherId != null)
                   _menuItem(
                     'block',
                     Icons.block_rounded,
-                    _blocked
-                        ? tr('Снять блокировку', 'Баст бекор кардан')
-                        : tr('Заблокировать собеседника', 'Суҳбатдошро баст кардан'),
+                    _blocked ? tr('Разблокировать', 'Кушодан') : tr('Заблокировать', 'Бастан'),
+                    color: AppColors.ruby,
                   ),
                 if (_otherId != null)
                   _menuItem(
                     'complaint',
                     Icons.flag_outlined,
-                    tr('Пожаловаться на собеседника', 'Аз суҳбатдош шикоят кардан'),
+                    tr('Пожаловаться', 'Шикоят кардан'),
+                    color: AppColors.ruby,
                   ),
                 _menuItem('support', Icons.support_agent_rounded, tr('Поддержка', 'Дастгирӣ')),
+                _menuItem(
+                  'delete',
+                  Icons.delete_outline_rounded,
+                  tr('Удалить чат', 'Гуфтугӯро нест кардан'),
+                  color: AppColors.ruby,
+                ),
               ],
             ),
         ],

@@ -111,6 +111,29 @@ class _MessagesTabState extends State<MessagesTab> {
       _staff = prof?['is_admin'] == true;
     }
 
+    // Личные настройки: скрытые («удалённые») переписки убираем, закреплённые поднимаем
+    final pinnedIds = <String>{};
+    if (me != null) {
+      try {
+        final prefs = List<Map<String, dynamic>>.from(await db
+            .from('conversation_prefs')
+            .select('conversation_id, pinned, hidden')
+            .eq('user_id', me));
+        final hiddenIds = <String>{};
+        for (final p in prefs) {
+          final cid = p['conversation_id'] as String;
+          if (p['hidden'] == true) hiddenIds.add(cid);
+          if (p['pinned'] == true) pinnedIds.add(cid);
+        }
+        rows.removeWhere((c) => hiddenIds.contains(c['id']));
+      } catch (_) {
+        // Без настроек список показываем как обычно
+      }
+    }
+    for (final c in rows) {
+      c['_pinned'] = pinnedIds.contains(c['id']);
+    }
+
     final listingIds = <String>{
       for (final c in rows)
         if (c['listing_id'] != null) c['listing_id'] as String,
@@ -308,6 +331,10 @@ class _MessagesTabState extends State<MessagesTab> {
                     builder: (_, unread, __) {
                       final list = chats.where((c) => c['kind'] != 'support').toList()
                         ..sort((a, b) {
+                          // Закреплённые сверху, затем непрочитанные
+                          final pa = a['_pinned'] == true ? 0 : 1;
+                          final pb = b['_pinned'] == true ? 0 : 1;
+                          if (pa != pb) return pa.compareTo(pb);
                           final ua = unread.contains(a['id']) ? 0 : 1;
                           final ub = unread.contains(b['id']) ? 0 : 1;
                           return ua.compareTo(ub);
