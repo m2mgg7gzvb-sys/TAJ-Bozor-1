@@ -108,20 +108,20 @@ class _ChatBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = AppColors.primary.withValues(alpha: 0.10);
-    // Сетка иконок по всему экрану: рядами, со сдвигом через ряд и лёгким наклоном.
+    final tint = AppColors.primary.withValues(alpha: 0.055);
+    // Редкая сетка иконок: мягкие, почти незаметные, как в образце.
     final doodles = <Widget>[];
-    for (var r = 0; r < 10; r++) {
-      for (var c = 0; c < 5; c++) {
-        final x = (c * 0.5 - 1 + (r.isOdd ? 0.25 : 0)).clamp(-1.0, 1.0).toDouble();
-        final y = (r * 0.22 - 1).clamp(-1.0, 1.0).toDouble();
+    for (var r = 0; r < 6; r++) {
+      for (var c = 0; c < 4; c++) {
+        final x = (c * 0.66 - 1 + (r.isOdd ? 0.33 : 0)).clamp(-0.95, 0.95).toDouble();
+        final y = (r * 0.4 - 0.9).clamp(-0.9, 0.9).toDouble();
         doodles.add(Positioned.fill(
           child: IgnorePointer(
             child: Align(
               alignment: Alignment(x, y),
               child: Transform.rotate(
-                angle: ((r + c) % 3 - 1) * 0.35,
-                child: Icon(_kinds[(r * 5 + c) % _kinds.length], size: 26 + ((r + c) % 3) * 6.0, color: tint),
+                angle: ((r + c) % 3 - 1) * 0.3,
+                child: Icon(_kinds[(r * 4 + c) % _kinds.length], size: 30 + ((r + c) % 2) * 8.0, color: tint),
               ),
             ),
           ),
@@ -134,16 +134,46 @@ class _ChatBackdrop extends StatelessWidget {
           child: DecoratedBox(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFD6F3E8), Color(0xFFEFF9F5), Color(0xFFDDF2EA)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFE3F7EF), Color(0xFFEFFAF6), Color(0xFFE6F6F0)],
               ),
             ),
           ),
         ),
+        // Переливающиеся мягкие пятна вверху: без жёстких границ, как в образце
+        Positioned(
+          left: -120,
+          top: -140,
+          child: _blob(const Color(0xFF7FE0C0), 360),
+        ),
+        Positioned(
+          right: -150,
+          top: -110,
+          child: _blob(const Color(0xFF9FD8F0), 340),
+        ),
+        Positioned(
+          left: 60,
+          top: -40,
+          child: _blob(const Color(0xFFBDF0DC), 260),
+        ),
         ...doodles,
         child,
       ],
+    );
+  }
+
+  /// Мягкое цветное пятно с плавным затуханием до прозрачности.
+  Widget _blob(Color color, double size) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [color.withValues(alpha: 0.55), color.withValues(alpha: 0)]),
+        ),
+      ),
     );
   }
 }
@@ -1308,42 +1338,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Иллюстрация: два пузырька чата
-                        SizedBox(
-                          width: 210,
-                          height: 150,
-                          child: Stack(
-                            children: [
-                              // Линии движения слева от зелёного пузырька
-                              for (var i = 0; i < 3; i++)
-                                Positioned(
-                                  left: i == 1 ? 0 : 8,
-                                  top: 30.0 + i * 26,
-                                  child: Transform.rotate(
-                                    angle: i == 1 ? 0 : -0.5,
-                                    child: Container(
-                                      width: i == 1 ? 22 : 16,
-                                      height: 4,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF3FAE8F),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              Positioned(
-                                left: 30,
-                                top: 0,
-                                child: _chatBubble(const Color(0xFF3FAE8F), 128, 92),
-                              ),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: _chatBubble(Colors.white, 122, 84, dotColor: AppColors.muted),
-                              ),
-                            ],
-                          ),
-                        ),
+                        // Иллюстрация пустого чата
+                        Image.asset('assets/images/chat_empty.png', width: 230, fit: BoxFit.contain),
                         const SizedBox(height: 14),
                         Text(
                           tr('Напишите первое сообщение', 'Аввалин паёмро нависед'),
