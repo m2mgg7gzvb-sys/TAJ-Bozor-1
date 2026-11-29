@@ -14,6 +14,7 @@ import 'callback_sheet.dart';
 import 'chat_screen.dart';
 import 'create_listing_screen.dart';
 import 'fallback_photo.dart';
+import 'photo_strip.dart';
 import 'glass_widgets.dart';
 import 'favorites_store.dart';
 import 'listing_card.dart';
@@ -47,9 +48,6 @@ class ListingDetailScreen extends StatefulWidget {
 }
 
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
-  // Фото идут карточками: следующее выглядывает краем, как в Авито
-  final _pageCtrl = PageController(viewportFraction: 0.88);
-  int _page = 0;
   bool _descOpen = false;
   Map<String, dynamic>? _seller;
   late final Future<List<Map<String, dynamic>>> _similar = _loadSimilar();
@@ -114,7 +112,6 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
 
   @override
   void dispose() {
-    _pageCtrl.dispose();
     super.dispose();
   }
 
@@ -396,44 +393,13 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
               children: [
                 photos.isEmpty
                     ? SizedBox.expand(child: FallbackPhoto(item: item))
-                    : PageView.builder(
-                        controller: _pageCtrl,
-                        padEnds: false,
-                        itemCount: photos.length,
-                        onPageChanged: (i) => setState(() => _page = i),
-                        itemBuilder: (_, i) => Padding(
-                          padding: EdgeInsets.only(left: i == 0 ? 16 : 6, right: 6, top: 8, bottom: 0),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: GestureDetector(
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => PhotoViewer(photos: photos, initialIndex: i)),
-                              ),
-                              child: Image.network(
-                                photos[i],
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => FallbackPhoto(item: item),
-                              ),
-                            ),
-                          ),
+                    : PhotoStrip(
+                        item: item,
+                        photos: photos,
+                        onOpen: (i) => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => PhotoViewer(photos: photos, initialIndex: i)),
                         ),
                       ),
-                if (photos.length > 1)
-                  Positioned(
-                    left: 28,
-                    top: 16,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${_page + 1} из ${photos.length}',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
