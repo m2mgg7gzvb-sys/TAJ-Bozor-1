@@ -385,6 +385,9 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _sending = false;
 
   Stream<List<Map<String, dynamic>>>? _stream;
+  // Переподключение realtime-потока после сбоя сети, без показа ошибки при первом сбое
+  int _streamRetries = 0;
+  Timer? _streamRetryTimer;
   bool _isStaff = false;
 
   // Статус собеседника: онлайн, печатает, записывает голос.
@@ -401,6 +404,16 @@ class _ChatScreenState extends State<ChatScreen> {
         .from('messages')
         .stream(primaryKey: ['id'])
         .eq('conversation_id', widget.conversationId);
+  }
+
+  /// Переподключает поток сообщений через паузу (2, 4, 6... секунд).
+  void _scheduleStreamRetry() {
+    if (_streamRetryTimer?.isActive ?? false) return;
+    _streamRetries++;
+    _streamRetryTimer = Timer(Duration(seconds: 2 * _streamRetries), () {
+      if (!mounted) return;
+      setState(_startStream);
+    });
   }
 
   Future<void> _loadStaff() async {
@@ -738,6 +751,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     markChatRead(widget.conversationId);
     _presenceTimer?.cancel();
+    _streamRetryTimer?.cancel();
     _peerActionTimer?.cancel();
     _recActivityTimer?.cancel();
     _peerCh?.unsubscribe();
@@ -1539,11 +1553,32 @@ class _ChatScreenState extends State<ChatScreen> {
               stream: _stream,
               builder: (context, snap) {
                 if (snap.hasError) {
-                  return Center(child: Text(tr('Не удалось загрузить переписку', 'Боргирии гуфтугӯ муяссар нашуд')));
+                  // Сбой realtime: переподключаем поток, пока попытки не закончились
+                  if (_streamRetries < 5) {
+                    _scheduleStreamRetry();
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(tr('Не удалось загрузить переписку', 'Боргирии гуфтугӯ муяссар нашуд')),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _streamRetries = 0;
+                            _startStream();
+                          }),
+                          child: Text(tr('Повторить', 'Такрор')),
+                        ),
+                      ],
+                    ),
+                  );
                 }
                 if (!snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
+                _streamRetries = 0;
                 final items = [...snap.data!]
                   ..sort((a, b) => (a['created_at'] as String).compareTo(b['created_at'] as String));
                 _requestProfiles(items);
