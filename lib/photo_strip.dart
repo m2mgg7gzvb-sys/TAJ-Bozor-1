@@ -44,10 +44,18 @@ class _PhotoStripState extends State<PhotoStrip> {
   }
 
   /// Ширина карточки: высота × пропорции фото (в разумных пределах, чтобы не было слишком узких или широких).
+  /// Первое фото шире остальных: занимает большую часть экрана (если по пропорциям оно уже, растягиваем).
   double _widthOf(int i) {
     final a = (_aspects[i] ?? 4 / 3).clamp(0.5, 2.2).toDouble();
-    return (widget.height - _vPad * 2) * a;
+    final natural = (widget.height - _vPad * 2) * a;
+    if (i == 0 && _available > 0) {
+      final wide = (_available - _pad * 2) * 0.82;
+      return natural > wide ? natural : wide;
+    }
+    return natural;
   }
+
+  double _available = 0;
 
   void _onLoaded(int i, double aspect) {
     if (!mounted || _aspects[i] == aspect) return;
@@ -71,6 +79,15 @@ class _PhotoStripState extends State<PhotoStrip> {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _available = constraints.maxWidth;
+        return _buildStack();
+      },
+    );
+  }
+
+  Widget _buildStack() {
     return Stack(
       children: [
         ListView.separated(
