@@ -89,6 +89,56 @@ String _tajikDay(String? iso) {
   return '${_two(t.day)}.${_two(t.month)}.${t.year}';
 }
 
+/// Фон чата: мятный градиент и бледные иконки авто и инструментов, как в примере.
+class _ChatBackdrop extends StatelessWidget {
+  const _ChatBackdrop({required this.child});
+
+  final Widget child;
+
+  static const _icons = <(IconData, Alignment, double)>[
+    (Icons.directions_car_rounded, Alignment(-0.85, -0.85), 34),
+    (Icons.build_rounded, Alignment(0.75, -0.8), 30),
+    (Icons.shield_rounded, Alignment(-0.6, -0.35), 26),
+    (Icons.settings_rounded, Alignment(0.85, -0.35), 32),
+    (Icons.directions_car_filled_rounded, Alignment(-0.9, 0.2), 40),
+    (Icons.key_rounded, Alignment(0.55, 0.15), 28),
+    (Icons.speed_rounded, Alignment(-0.3, 0.55), 30),
+    (Icons.adjust_rounded, Alignment(0.9, 0.6), 34),
+    (Icons.directions_car_rounded, Alignment(-0.8, 0.9), 30),
+    (Icons.build_rounded, Alignment(0.1, 0.95), 26),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = AppColors.primary.withValues(alpha: 0.07);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFD6F3E8), Color(0xFFEFF9F5), Color(0xFFDDF2EA)],
+              ),
+            ),
+          ),
+        ),
+        for (final (icon, align, size) in _icons)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: align,
+                child: Icon(icon, size: size, color: tint),
+              ),
+            ),
+          ),
+        child,
+      ],
+    );
+  }
+}
+
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
@@ -1170,7 +1220,8 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
         ],
       ),
-      body: Column(
+      body: _ChatBackdrop(
+        child: Column(
         children: [
           if (widget.staffTicket)
             Padding(
@@ -1436,6 +1487,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
