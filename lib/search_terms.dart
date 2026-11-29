@@ -125,5 +125,25 @@ List<String> searchVariants(String raw) {
   final out = <String>{q};
   final alias = _brandAliases[q.toLowerCase()];
   if (alias != null) out.add(alias);
+  // Запрос из нескольких слов («Чери арриз о 8»): переводим каждое слово отдельно.
+  final words = q.toLowerCase().split(' ');
+  final latin = words.map((w) => _brandAliases[w] ?? _translit(w)).join(' ');
+  if (latin != q.toLowerCase()) out.add(latin);
   return out.toList();
+}
+
+/// Грубая транслитерация кириллицы в латиницу (для названий моделей: «арриз» → «arriz»).
+String _translit(String w) {
+  const map = {
+    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
+    'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
+    'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts',
+    'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ы': 'y', 'э': 'e', 'ю': 'yu', 'я': 'ya',
+    'ь': '', 'ъ': '',
+  };
+  final sb = StringBuffer();
+  for (final ch in w.split('')) {
+    sb.write(map[ch] ?? ch);
+  }
+  return sb.toString();
 }
