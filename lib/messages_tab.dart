@@ -113,17 +113,19 @@ class _MessagesTabState extends State<MessagesTab> {
 
     // Личные настройки: скрытые («удалённые») переписки убираем, закреплённые поднимаем
     final pinnedIds = <String>{};
+    final mutedIds = <String>{};
     if (me != null) {
       try {
         final prefs = List<Map<String, dynamic>>.from(await db
             .from('conversation_prefs')
-            .select('conversation_id, pinned, hidden')
+            .select('conversation_id, pinned, hidden, muted')
             .eq('user_id', me));
         final hiddenIds = <String>{};
         for (final p in prefs) {
           final cid = p['conversation_id'] as String;
           if (p['hidden'] == true) hiddenIds.add(cid);
           if (p['pinned'] == true) pinnedIds.add(cid);
+          if (p['muted'] == true) mutedIds.add(cid);
         }
         rows.removeWhere((c) => hiddenIds.contains(c['id']));
       } catch (_) {
@@ -132,6 +134,7 @@ class _MessagesTabState extends State<MessagesTab> {
     }
     for (final c in rows) {
       c['_pinned'] = pinnedIds.contains(c['id']);
+      c['_muted'] = mutedIds.contains(c['id']);
     }
 
     final listingIds = <String>{
@@ -436,6 +439,14 @@ class _ChatTile extends StatelessWidget {
                 decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
               ),
             if (unread) const SizedBox(width: 8),
+            if (chat['_pinned'] == true) ...[
+              Icon(Icons.push_pin_rounded, size: 18, color: AppColors.muted),
+              const SizedBox(width: 4),
+            ],
+            if (chat['_muted'] == true) ...[
+              Icon(Icons.notifications_off_outlined, size: 18, color: AppColors.muted),
+              const SizedBox(width: 4),
+            ],
             const Icon(Icons.chevron_right_rounded),
           ],
         ),
