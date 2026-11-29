@@ -47,7 +47,8 @@ class ListingDetailScreen extends StatefulWidget {
 }
 
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
-  final _pageCtrl = PageController();
+  // Фото идут карточками: следующее выглядывает краем, как в Авито
+  final _pageCtrl = PageController(viewportFraction: 0.88);
   int _page = 0;
   bool _descOpen = false;
   Map<String, dynamic>? _seller;
@@ -397,23 +398,30 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     ? SizedBox.expand(child: FallbackPhoto(item: item))
                     : PageView.builder(
                         controller: _pageCtrl,
+                        padEnds: false,
                         itemCount: photos.length,
                         onPageChanged: (i) => setState(() => _page = i),
-                        itemBuilder: (_, i) => GestureDetector(
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => PhotoViewer(photos: photos, initialIndex: i)),
-                          ),
-                          child: Image.network(
-                            photos[i],
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => FallbackPhoto(item: item),
+                        itemBuilder: (_, i) => Padding(
+                          padding: EdgeInsets.only(left: i == 0 ? 16 : 6, right: 6, top: 8, bottom: 0),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: GestureDetector(
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => PhotoViewer(photos: photos, initialIndex: i)),
+                              ),
+                              child: Image.network(
+                                photos[i],
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => FallbackPhoto(item: item),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                 if (photos.length > 1)
                   Positioned(
-                    right: 12,
-                    bottom: 12,
+                    left: 28,
+                    top: 16,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
