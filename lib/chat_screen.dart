@@ -95,22 +95,39 @@ class _ChatBackdrop extends StatelessWidget {
 
   final Widget child;
 
-  static const _icons = <(IconData, Alignment, double)>[
-    (Icons.directions_car_rounded, Alignment(-0.85, -0.85), 34),
-    (Icons.build_rounded, Alignment(0.75, -0.8), 30),
-    (Icons.shield_rounded, Alignment(-0.6, -0.35), 26),
-    (Icons.settings_rounded, Alignment(0.85, -0.35), 32),
-    (Icons.directions_car_filled_rounded, Alignment(-0.9, 0.2), 40),
-    (Icons.key_rounded, Alignment(0.55, 0.15), 28),
-    (Icons.speed_rounded, Alignment(-0.3, 0.55), 30),
-    (Icons.adjust_rounded, Alignment(0.9, 0.6), 34),
-    (Icons.directions_car_rounded, Alignment(-0.8, 0.9), 30),
-    (Icons.build_rounded, Alignment(0.1, 0.95), 26),
+  static const _kinds = <IconData>[
+    Icons.directions_car_rounded,
+    Icons.build_rounded,
+    Icons.shield_rounded,
+    Icons.settings_rounded,
+    Icons.key_rounded,
+    Icons.speed_rounded,
+    Icons.adjust_rounded,
+    Icons.directions_car_filled_rounded,
   ];
 
   @override
   Widget build(BuildContext context) {
-    final tint = AppColors.primary.withValues(alpha: 0.07);
+    final tint = AppColors.primary.withValues(alpha: 0.10);
+    // Сетка иконок по всему экрану: рядами, со сдвигом через ряд и лёгким наклоном.
+    final doodles = <Widget>[];
+    for (var r = 0; r < 10; r++) {
+      for (var c = 0; c < 5; c++) {
+        final x = (c * 0.5 - 1 + (r.isOdd ? 0.25 : 0)).clamp(-1.0, 1.0).toDouble();
+        final y = (r * 0.22 - 1).clamp(-1.0, 1.0).toDouble();
+        doodles.add(Positioned.fill(
+          child: IgnorePointer(
+            child: Align(
+              alignment: Alignment(x, y),
+              child: Transform.rotate(
+                angle: ((r + c) % 3 - 1) * 0.35,
+                child: Icon(_kinds[(r * 5 + c) % _kinds.length], size: 26 + ((r + c) % 3) * 6.0, color: tint),
+              ),
+            ),
+          ),
+        ));
+      }
+    }
     return Stack(
       children: [
         Positioned.fill(
@@ -124,15 +141,7 @@ class _ChatBackdrop extends StatelessWidget {
             ),
           ),
         ),
-        for (final (icon, align, size) in _icons)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Align(
-                alignment: align,
-                child: Icon(icon, size: size, color: tint),
-              ),
-            ),
-          ),
+        ...doodles,
         child,
       ],
     );
@@ -1044,11 +1053,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _chatBg,
+    return _ChatBackdrop(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        // Непрозрачная шапка: контент не просвечивает сквозь неё при прокрутке.
-        backgroundColor: _chatBg,
+        // Прозрачная шапка: фон один на весь экран, как в образце.
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         leadingWidth: _otherId == null ? null : 104,
@@ -1220,8 +1230,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
         ],
       ),
-      body: _ChatBackdrop(
-        child: Column(
+      body: Column(
         children: [
           if (widget.staffTicket)
             Padding(
@@ -1301,19 +1310,36 @@ class _ChatScreenState extends State<ChatScreen> {
                       children: [
                         // Иллюстрация: два пузырька чата
                         SizedBox(
-                          width: 150,
-                          height: 110,
+                          width: 210,
+                          height: 150,
                           child: Stack(
                             children: [
+                              // Линии движения слева от зелёного пузырька
+                              for (var i = 0; i < 3; i++)
+                                Positioned(
+                                  left: i == 1 ? 0 : 8,
+                                  top: 30.0 + i * 26,
+                                  child: Transform.rotate(
+                                    angle: i == 1 ? 0 : -0.5,
+                                    child: Container(
+                                      width: i == 1 ? 22 : 16,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF3FAE8F),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Positioned(
-                                left: 0,
+                                left: 30,
                                 top: 0,
-                                child: _chatBubble(const Color(0xFF3FAE8F), 96, 70),
+                                child: _chatBubble(const Color(0xFF3FAE8F), 128, 92),
                               ),
                               Positioned(
                                 right: 0,
                                 bottom: 0,
-                                child: _chatBubble(Colors.white, 92, 64, dotColor: AppColors.muted),
+                                child: _chatBubble(Colors.white, 122, 84, dotColor: AppColors.muted),
                               ),
                             ],
                           ),
