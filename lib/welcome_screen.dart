@@ -221,12 +221,21 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
             SlideTransition(
               position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
                   .animate(_part(0.75, 1, Curves.easeOutCubic)),
-              child: _Sheet(
-                onApple: (r) => _oauth(OAuthProvider.apple, r),
-                onGoogle: (r) => _oauth(OAuthProvider.google, r),
-                onPhone: _openPhone,
-                onEmail: _openEmail,
-                onSkip: _skip,
+              // Окно входа не закрывает заголовок: занимает не больше 68% высоты экрана,
+              // а если не помещается, прокручивается внутри себя.
+              child: LayoutBuilder(
+                builder: (context, constraints) => ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.68),
+                  child: SingleChildScrollView(
+                    child: _Sheet(
+                      onApple: (r) => _oauth(OAuthProvider.apple, r),
+                      onGoogle: (r) => _oauth(OAuthProvider.google, r),
+                      onPhone: _openPhone,
+                      onEmail: _openEmail,
+                      onSkip: _skip,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
