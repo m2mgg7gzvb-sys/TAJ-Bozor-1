@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
 
@@ -90,6 +91,40 @@ String _tajikDay(String? iso) {
 }
 
 /// Фон чата: мятный градиент и бледные иконки авто и инструментов, как в примере.
+/// Белое скруглённое окно с острым указателем сверху справа (как в образце меню).
+class _ArrowMenuShape extends ShapeBorder {
+  const _ArrowMenuShape();
+
+  static const double _radius = 20;
+  static const double _arrowW = 18;
+  static const double _arrowH = 9;
+
+  @override
+  EdgeInsetsGeometry get dimensions => const EdgeInsets.only(top: _arrowH);
+
+  @override
+  ShapeBorder scale(double t) => this;
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final body = Rect.fromLTRB(rect.left, rect.top + _arrowH, rect.right, rect.bottom);
+    final bodyPath = Path()..addRRect(RRect.fromRectAndRadius(body, const Radius.circular(_radius)));
+    final cx = body.right - 26;
+    final arrow = Path()
+      ..moveTo(cx - _arrowW / 2, body.top + 1)
+      ..lineTo(cx, rect.top)
+      ..lineTo(cx + _arrowW / 2, body.top + 1)
+      ..close();
+    return Path.combine(PathOperation.union, bodyPath, arrow);
+  }
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+}
+
 class _ChatBackdrop extends StatelessWidget {
   const _ChatBackdrop({required this.child});
 
@@ -606,6 +641,21 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Есть ли меню с троеточием в шапке (в поддержке и чате сотрудника его нет).
   bool get _hasChatMenu => !widget.joinMode && !widget.staffTicket && _conv?['kind'] != 'support';
+
+  /// Строка меню с иконкой слева, как в образце.
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String text) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 48,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: value == 'block' || value == 'complaint' ? AppColors.ruby : AppColors.ink),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w500))),
+        ],
+      ),
+    );
+  }
 
   String? get _otherId {
     final c = _conv;
@@ -1226,6 +1276,13 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           if (_hasChatMenu)
             PopupMenuButton<String>(
+              tooltip: '',
+              color: Colors.white,
+              elevation: 10,
+              shadowColor: AppColors.primary.withValues(alpha: 0.55),
+              surfaceTintColor: Colors.transparent,
+              shape: const _ArrowMenuShape(),
+              offset: const Offset(0, 8),
               onSelected: (v) {
                 if (v == 'block') {
                   _toggleBlock();
@@ -1236,26 +1293,51 @@ class _ChatScreenState extends State<ChatScreen> {
                   _contactSupport();
                 }
               },
-              itemBuilder: (_) => [
+              itemBuilder: (menuContext) => [
                 if (_conv?['public_id'] != null)
-                  PopupMenuItem(
+                  PopupMenuItem<String>(
                     enabled: false,
-                    child: Text('ID чата: ${_conv!['public_id']}',
-                        style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w500)),
+                    height: 48,
+                    child: Row(
+                      children: [
+                        Icon(Icons.tag_rounded, size: 20, color: AppColors.ink),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            '${_conv!['public_id']}',
+                            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: tr('Скопировать', 'Нусхабардорӣ'),
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(Icons.copy_rounded, size: 18, color: AppColors.primary),
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: '${_conv!['public_id']}'));
+                            Navigator.of(menuContext).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                              content: Text(tr('ID чата скопирован', 'ID-и гуфтугӯ нусхабардорӣ шуд')),
+                            ));
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 if (_otherId != null)
-                  PopupMenuItem(
-                    value: 'block',
-                    child: Text(_blocked
+                  _menuItem(
+                    'block',
+                    Icons.block_rounded,
+                    _blocked
                         ? tr('Снять блокировку', 'Баст бекор кардан')
-                        : tr('Заблокировать собеседника', 'Суҳбатдошро баст кардан')),
+                        : tr('Заблокировать собеседника', 'Суҳбатдошро баст кардан'),
                   ),
                 if (_otherId != null)
-                  PopupMenuItem(
-                    value: 'complaint',
-                    child: Text(tr('Пожаловаться на собеседника', 'Аз суҳбатдош шикоят кардан')),
+                  _menuItem(
+                    'complaint',
+                    Icons.flag_outlined,
+                    tr('Пожаловаться на собеседника', 'Аз суҳбатдош шикоят кардан'),
                   ),
-                PopupMenuItem(value: 'support', child: Text(tr('Поддержка', 'Дастгирӣ'))),
+                _menuItem('support', Icons.support_agent_rounded, tr('Поддержка', 'Дастгирӣ')),
               ],
             ),
         ],
