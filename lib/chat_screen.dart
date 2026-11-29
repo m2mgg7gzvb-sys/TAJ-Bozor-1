@@ -29,6 +29,7 @@ import 'user_profile_screen.dart';
 import 'listing_detail_screen.dart';
 import 'listing_utils.dart';
 import 'fallback_photo.dart';
+import 'field_glow.dart';
 import 'green_button.dart';
 
 /// Находит переписку текущего пользователя или создаёт новую.
@@ -1806,7 +1807,7 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
   @override
   Widget build(BuildContext context) {
     final focused = _focus.hasFocus;
-    return AnimatedBuilder(
+    return NoFieldGlow(child: AnimatedBuilder(
       animation: _glow,
       builder: (context, child) {
         final dx = -1.0 + 2 * _glow.value;
@@ -1818,7 +1819,7 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
                 ? LinearGradient(
                     begin: Alignment(dx - 1, 0),
                     end: Alignment(dx + 1, 0),
-                    colors: const [AppColors.primary, AppColors.saffron, AppColors.primary],
+                    colors: const [AppColors.primary, Color(0xFF7FE0C0), AppColors.primary],
                   )
                 : null,
             color: focused ? null : AppColors.surface,
@@ -1857,7 +1858,7 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

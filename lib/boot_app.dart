@@ -9,6 +9,7 @@ import 'connection_screens.dart';
 import 'lang_store.dart';
 import 'theme.dart';
 import 'theme_store.dart';
+import 'field_glow.dart';
 import 'notify_store.dart';
 import 'platform_bridge.dart';
 import 'presence.dart';
@@ -152,6 +153,8 @@ class TajBozorApp extends StatelessWidget {
           theme: buildAppTheme(dark: dark),
           // При смене темы весь экран пересоздаётся, чтобы все цвета обновились сразу.
           builder: (context, child) {
+            // Общая зелёная подсветка полей ввода (ставится один раз)
+            FieldGlow.install();
             // На широком экране (планшет, компьютер) приложение остаётся в колонке телефона по центру.
             final size = MediaQuery.sizeOf(context);
             final width = size.width < 520 ? size.width : 480.0;
