@@ -158,7 +158,7 @@ Dialog _waitingDialog({required IconData icon, required VoidCallback onCancel}) 
   return Dialog(
     backgroundColor: Colors.transparent,
     insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-    child: FrostedGlass(
+    child: GlassWindow(
       radius: 28,
       padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
       child: Column(
@@ -319,7 +319,7 @@ Future<void> _startMessengerLogin(
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      child: FrostedGlass(
+      child: GlassWindow(
         radius: 28,
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
         child: ValueListenableBuilder<bool>(

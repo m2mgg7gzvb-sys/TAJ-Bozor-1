@@ -518,7 +518,7 @@ class _SearchFieldState extends State<_SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    return FrostedGlass(
+    return GlassWindow(
       radius: 26,
       child: Material(
       color: Colors.transparent,

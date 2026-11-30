@@ -63,3 +63,57 @@ class FrostedGlass extends StatelessWidget {
     );
   }
 }
+
+/// Стекло-окно без размытия: почти прозрачное, светлый край и мягкая тень, как окно в iOS.
+class GlassWindow extends StatelessWidget {
+  const GlassWindow({
+    super.key,
+    required this.child,
+    this.radius = 26,
+    this.height,
+    this.padding,
+  });
+
+  final Widget child;
+  final double radius;
+  final double? height;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final br = BorderRadius.circular(radius);
+    return Container(
+      height: height,
+      padding: padding,
+      decoration: BoxDecoration(
+        borderRadius: br,
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF0B3B2E).withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: br,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: darkMode.value
+                ? [
+                    Colors.white.withValues(alpha: 0.12),
+                    Colors.white.withValues(alpha: 0.02),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.2),
+                    Colors.white.withValues(alpha: 0.03),
+                  ],
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: darkMode.value ? 0.28 : 0.85),
+            width: 1.2,
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}

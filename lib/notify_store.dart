@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -6,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'call_screen.dart';
+import 'frosted_glass.dart';
 import 'incoming_call_screen.dart';
 import 'theme.dart';
 
@@ -254,7 +254,7 @@ void showTopBanner(
       right: 0,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -262,84 +262,69 @@ void showTopBanner(
                 close();
                 onTap?.call();
               },
-              borderRadius: BorderRadius.circular(22),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 14, 13),
-                    decoration: BoxDecoration(
-                      // Как системный баннер iPhone: тёмное стекло с размытием
-                      color: const Color(0xFF1C1C1E).withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 0.6),
-                      boxShadow: const [BoxShadow(blurRadius: 20, offset: Offset(0, 8), color: Color(0x44000000))],
+              borderRadius: BorderRadius.circular(26),
+              child: FrostedGlass(
+                radius: 26,
+                padding: const EdgeInsets.fromLTRB(12, 11, 14, 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F5A4A),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFE8C36A), size: 22),
                     ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1F5A4A),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFE8C36A), size: 24),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Row(
-                                children: [
-                                  const Expanded(
-                                    child: Text(
-                                      'TAJ Bozor',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
-                                    ),
-                                  ),
-                                  Text(
-                                    'сейчас',
-                                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
-                              ),
-                              if (body.isNotEmpty)
-                                Text(
-                                  body,
-                                  maxLines: 2,
+                              Expanded(
+                                child: Text(
+                                  'TAJ Bozor',
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Color(0xFFE5E5EA), fontSize: 14, height: 1.3),
+                                  style: TextStyle(color: AppColors.muted, fontSize: 12, fontWeight: FontWeight.w600),
                                 ),
-                              if (secondaryLabel != null)
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () {
-                                      close();
-                                      onSecondary?.call();
-                                    },
-                                    child: Text(secondaryLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  ),
-                                ),
+                              ),
+                              Text('сейчас', style: TextStyle(color: AppColors.muted, fontSize: 12)),
                             ],
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 1),
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: AppColors.ink, fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                          if (body.isNotEmpty)
+                            Text(
+                              body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: AppColors.ink, fontSize: 14, height: 1.3),
+                            ),
+                          if (secondaryLabel != null)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () {
+                                  close();
+                                  onSecondary?.call();
+                                },
+                                child: Text(secondaryLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
