@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'caret_glow.dart';
+import 'field_glow.dart';
 import 'listings_screen.dart';
 import 'saved_searches_store.dart';
 import 'theme.dart';
@@ -87,7 +88,9 @@ class _SearchScreenState extends State<SearchScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Stack(
+                    // NoFieldGlow: у этого поля своё свечение курсора, общая вспышка буквы не нужна
+                    child: NoFieldGlow(
+                      child: Stack(
                       children: [
                         TextField(
                           key: _fieldKey,
@@ -132,6 +135,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ),
                   TextButton(
