@@ -365,53 +365,58 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   Widget _metricsGrid(Map<String, dynamic> s) {
     int n(String k) => (s[k] as num?)?.toInt() ?? 0;
     final items = [
-      (Icons.post_add_rounded, _kBlue, tr('Объявления за период', 'Эълонҳо дар давра'), n('listings_created'),
-          '${tr('сейчас активных', 'ҳоло фаъол')}: ${n('listings_period_active')}'),
-      (Icons.inventory_2_outlined, AppColors.primary, tr('Активные сейчас', 'Ҳоло фаъол'), n('listings_active'),
-          tr('всего на сайте', 'ҳамагӣ дар сайт')),
-      (Icons.person_add_alt_1_rounded, _kPurple, tr('Регистрации', 'Сабтнома'), n('registrations'), tr('за период', 'дар давра')),
-      (Icons.chat_bubble_outline_rounded, _kOrange, tr('Сообщения', 'Паёмҳо'), n('messages'), tr('за период', 'дар давра')),
+      (Icons.post_add_rounded, _kBlue, tr('Объявления', 'Эълонҳо'), n('listings_created')),
+      (Icons.inventory_2_outlined, AppColors.primary, tr('Активные', 'Фаъол'), n('listings_active')),
+      (Icons.person_add_alt_1_rounded, _kPurple, tr('Регистрации', 'Сабтнома'), n('registrations')),
+      (Icons.chat_bubble_outline_rounded, _kOrange, tr('Сообщения', 'Паёмҳо'), n('messages')),
     ];
-    return LayoutBuilder(
-      builder: (context, c) {
-        final w = (c.maxWidth - 12) / 2;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final it in items)
-              SizedBox(
-                width: w,
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: cardDecoration(radius: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: it.$2.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(it.$1, color: it.$2, size: 22),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        it.$4.toString(),
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(it.$3, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      Text(it.$5, style: TextStyle(fontSize: 11, color: AppColors.muted)),
-                    ],
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 16),
+              decoration: cardDecoration(radius: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: items[i].$2.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(items[i].$1, color: items[i].$2, size: 20),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      items[i].$4.toString(),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    items[i].$3,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, height: 1.2),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 10,
+                    width: double.infinity,
+                    child: CustomPaint(painter: _WavePainter(items[i].$2)),
+                  ),
+                ],
               ),
-          ],
-        );
-      },
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -564,41 +569,46 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     final top = [for (var i = 0; i < sorted.length; i += 2) sorted[i]];
     final bottom = [for (var i = 1; i < sorted.length; i += 2) sorted[i]];
 
-    Widget row(List<(String, IconData, String, VoidCallback)> list) => Row(
-          children: [
-            for (final it in list)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: _actionTile(it.$1, it.$2, it.$3, it.$4),
-              ),
-          ],
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Четыре плитки видно сразу, остальные — прокруткой вбок
+        final w = (c.maxWidth - 30) / 4;
+        Widget row(List<(String, IconData, String, VoidCallback)> list) => Row(
+              children: [
+                for (final it in list)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: _actionTile(it.$1, it.$2, it.$3, it.$4, w),
+                  ),
+              ],
+            );
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            children: [
+              row(top),
+              const SizedBox(height: 10),
+              row(bottom),
+            ],
+          ),
         );
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        children: [
-          row(top),
-          const SizedBox(height: 10),
-          row(bottom),
-        ],
-      ),
+      },
     );
   }
 
-  Widget _actionTile(String key, IconData icon, String title, VoidCallback onTap) {
+  Widget _actionTile(String key, IconData icon, String title, VoidCallback onTap, double width) {
     final count = _counts[key] ?? 0;
     return SizedBox(
-      width: 96,
-      height: 118,
+      width: width,
+      height: 104,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
             decoration: cardDecoration(radius: 20),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -735,4 +745,25 @@ class _LineChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LineChartPainter old) =>
       old.reg != reg || old.lst != lst || old.grid != grid;
+}
+
+/// Волна в нижней части карточки метрики — как в макете.
+class _WavePainter extends CustomPainter {
+  _WavePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()..moveTo(0, size.height * 0.5);
+    path.quadraticBezierTo(size.width * 0.25, 0, size.width * 0.5, size.height * 0.5);
+    path.quadraticBezierTo(size.width * 0.75, size.height, size.width, size.height * 0.5);
+    path.lineTo(size.width, size.height);
+    path.lineTo(0, size.height);
+    path.close();
+    canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.22));
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavePainter old) => old.color != color;
 }
