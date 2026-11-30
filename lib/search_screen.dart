@@ -17,17 +17,23 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final _ctrl = TextEditingController();
+  final _focus = FocusNode();
   List<String> _history = [];
 
   @override
   void initState() {
     super.initState();
+    // Клавиатура открывается сразу после перехода на экран (после окончания анимации перехода)
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (mounted) _focus.requestFocus();
+    });
     _loadHistory();
     SavedSearchesStore.load();
   }
 
   @override
   void dispose() {
+    _focus.dispose();
     _ctrl.dispose();
     super.dispose();
   }
@@ -81,6 +87,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   Expanded(
                     child: TextField(
                       controller: _ctrl,
+                      focusNode: _focus,
                       autofocus: true,
                       textInputAction: TextInputAction.search,
                       onSubmitted: _search,
