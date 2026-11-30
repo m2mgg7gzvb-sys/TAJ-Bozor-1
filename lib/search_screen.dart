@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +17,29 @@ class SearchScreen extends StatefulWidget {
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
+}
+
+/// Полупрозрачное стекло под полем поиска: размытие фона и светлая заливка с тонкой кромкой.
+class _GlassBackdrop extends StatelessWidget {
+  const _GlassBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(28);
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.45),
+            borderRadius: radius,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _SearchScreenState extends State<SearchScreen> {
@@ -92,6 +117,8 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: NoFieldGlow(
                       child: Stack(
                       children: [
+                        // Прозрачное стекло позади поля (блюр фона и полупрозрачная заливка)
+                        const Positioned.fill(child: _GlassBackdrop()),
                         TextField(
                           key: _fieldKey,
                           controller: _ctrl,
@@ -99,6 +126,12 @@ class _SearchScreenState extends State<SearchScreen> {
                           autofocus: true,
                           textInputAction: TextInputAction.search,
                           onSubmitted: _search,
+                          // Неоновое свечение текста: мягкая мятно-зелёная тень у букв
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 16,
+                            shadows: [Shadow(color: Color(0x8C7FE0C0), blurRadius: 10)],
+                          ),
                           decoration: InputDecoration(
                             hintText: 'Поиск по объявлениям',
                             prefixIcon: const Icon(Icons.search_rounded),
@@ -107,8 +140,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               icon: const Icon(Icons.close_rounded),
                               onPressed: _ctrl.clear,
                             ),
-                            filled: true,
-                            fillColor: AppColors.background,
+                            filled: false,
                             isDense: true,
                             // Капсула без видимой рамки, как в примере
                             contentPadding: const EdgeInsets.symmetric(vertical: 6),
