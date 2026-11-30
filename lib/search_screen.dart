@@ -195,15 +195,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 children: [
                   Expanded(
                     // NoFieldGlow: у этого поля своё свечение курсора, общая вспышка буквы не нужна
-                    child: NoFieldGlow(
+                    child: DefaultSelectionStyle(
+                      // Без серой подсветки выделения (выбор текста при этом работает)
+                      selectionColor: Colors.transparent,
+                      child: NoFieldGlow(
                       child: Stack(
                       children: [
                         // Прозрачное стекло позади поля (блюр фона и полупрозрачная заливка)
                         const Positioned.fill(child: _GlassBackdrop()),
                         TextField(
                           key: _fieldKey,
-                          // Без серой подсветки выделения (выбор текста при этом работает)
-                          selectionColor: Colors.transparent,
                           // Без автоисправления и подсказок: iOS не подсвечивает набираемый текст серым
                           autocorrect: false,
                           enableSuggestions: false,
@@ -258,6 +259,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                       ],
+                    ),
                     ),
                     ),
                   ),
