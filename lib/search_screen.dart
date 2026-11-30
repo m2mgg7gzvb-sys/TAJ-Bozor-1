@@ -19,9 +19,24 @@ class SearchScreen extends StatefulWidget {
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
-/// Полупрозрачное стекло под полем поиска: размытие фона и светлая заливка с тонкой кромкой.
-class _GlassBackdrop extends StatelessWidget {
+/// Полупрозрачное стекло под полем поиска: размытие фона, светлая заливка с тонкой кромкой
+/// и движущийся неоновый свет по внутреннему краю капсулы, как в примере.
+class _GlassBackdrop extends StatefulWidget {
   const _GlassBackdrop();
+
+  @override
+  State<_GlassBackdrop> createState() => _GlassBackdropState();
+}
+
+class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProviderStateMixin {
+  late final AnimationController _rim =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))..repeat();
+
+  @override
+  void dispose() {
+    _rim.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,10 +51,62 @@ class _GlassBackdrop extends StatelessWidget {
             borderRadius: radius,
             border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1),
           ),
+          child: AnimatedBuilder(
+            animation: _rim,
+            builder: (_, __) => CustomPaint(painter: _NeonRimPainter(_rim.value)),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Неоновый свет по внутреннему краю капсулы: широкое мягкое свечение и яркая тонкая линия,
+/// которые плавно переливаются по контуру.
+class _NeonRimPainter extends CustomPainter {
+  _NeonRimPainter(this.t);
+
+  final double t;
+
+  static const _neon = Color(0xFF39836F);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect.deflate(1.5), const Radius.circular(28));
+    // Точка, где сейчас самый яркий свет, плавно едет по кругу капсулы.
+    final dx = -1.0 + 2 * t;
+    final shader = LinearGradient(
+      begin: Alignment(dx - 1, 0),
+      end: Alignment(dx + 1, 0),
+      colors: [
+        _neon.withValues(alpha: 0),
+        _neon.withValues(alpha: 0.75),
+        _neon.withValues(alpha: 0),
+      ],
+    ).createShader(rect);
+
+    // Мягкое широкое свечение внутри края.
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..shader = shader
+        ..color = Colors.white.withValues(alpha: 0.35),
+    );
+    // Яркая тонкая линия поверх свечения.
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..shader = shader,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _NeonRimPainter old) => old.t != t;
 }
 
 class _SearchScreenState extends State<SearchScreen> {
