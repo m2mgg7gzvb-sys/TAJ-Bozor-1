@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+
+import 'theme.dart';
+
+/// Окно в стиле Instagram: заголовок и текст по центру, кнопки в столбик на всю ширину
+/// с тонкими разделителями. Параметры те же, что у AlertDialog, поэтому замена простая.
+class IgAlertDialog extends StatelessWidget {
+  const IgAlertDialog({super.key, this.title, this.content, this.actions});
+
+  final Widget? title;
+  final Widget? content;
+  final List<Widget>? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final acts = actions ?? const <Widget>[];
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+              child: DefaultTextStyle(
+                style: TextStyle(
+                  color: AppColors.deep,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+                child: title!,
+              ),
+            ),
+          if (content != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(24, title != null ? 4 : 24, 24, 20),
+              child: DefaultTextStyle(
+                style: TextStyle(color: AppColors.deep, fontSize: 15, height: 1.35),
+                textAlign: TextAlign.center,
+                child: content!,
+              ),
+            ),
+          for (var i = 0; i < acts.length; i++) ...[
+            Divider(height: 1, thickness: 1, color: AppColors.line),
+            SizedBox(width: double.infinity, child: acts[i]),
+          ],
+          if (acts.isEmpty) const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}
