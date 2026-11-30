@@ -96,22 +96,19 @@ class _SearchScreenState extends State<SearchScreen> {
                           autofocus: true,
                           textInputAction: TextInputAction.search,
                           onSubmitted: _search,
-                          style: const TextStyle(color: Colors.white, fontSize: 17),
-                          cursorColor: Colors.white,
                           decoration: InputDecoration(
                             hintText: 'Поиск по объявлениям',
-                            hintStyle: const TextStyle(color: Color(0xFF8E8E8E), fontSize: 17),
-                            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF8E8E8E)),
+                            prefixIcon: const Icon(Icons.search_rounded),
                             suffixIcon: IconButton(
                               tooltip: 'Очистить',
-                              icon: const Icon(Icons.close_rounded, color: Colors.white),
+                              icon: const Icon(Icons.close_rounded),
                               onPressed: _ctrl.clear,
                             ),
                             filled: true,
-                            // Тёмная капсула, как в примере: без видимой рамки
-                            fillColor: const Color(0xFF141414),
+                            fillColor: AppColors.background,
                             isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                            // Капсула без видимой рамки, как в примере
+                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(28),
                               borderSide: BorderSide.none,
