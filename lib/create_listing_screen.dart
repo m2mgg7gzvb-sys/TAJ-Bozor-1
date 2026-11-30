@@ -365,10 +365,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   /// Красная рамка вокруг поля, если после попытки публикации оно не заполнено.
   Widget _hl(String key, Widget child) {
     if (!_showErrors || !_emptyFor(key)) return child;
+    // Рамка поверх поля, иначе белый фон поля её перекрывает и её не видно
     return DecoratedBox(
+      position: DecorationPosition.foreground,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade600, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.red.shade600, width: 2),
       ),
       child: child,
     );

@@ -1,5 +1,6 @@
 import 'lang_store.dart';
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_log.dart';
@@ -411,7 +412,7 @@ class _AdminChatsScreenState extends State<AdminChatsScreen> {
         if (!mounted) return;
         await showDialog<void>(
           context: context,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => IgAlertDialog(
             title: Text('Чат $code'),
             content: Column(
               mainAxisSize: MainAxisSize.min,

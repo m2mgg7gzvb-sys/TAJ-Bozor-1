@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'account_tab.dart';
@@ -77,7 +78,7 @@ class _HomeShellState extends State<HomeShell> {
 
     final yes = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: const Text('Уведомления'),
         content: const Text(
           'Присылать уведомления о новых сообщениях и ответах на ваши объявления на телефон?',

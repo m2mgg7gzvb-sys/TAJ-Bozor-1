@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -193,7 +194,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             onPressed: () async {
               final ok = await showDialog<bool>(
                 context: context,
-                builder: (ctx) => AlertDialog(
+                builder: (ctx) => IgAlertDialog(
                   title: Text(tr('Скрыть все объявления?', 'Ҳамаи эълонҳоро пинҳон кунем?')),
                   content: Text(tr('Все активные объявления этого пользователя станут скрытыми.', 'Ҳамаи эълонҳои фаъоли ин корбар пинҳон мешаванд.')),
                   actions: [

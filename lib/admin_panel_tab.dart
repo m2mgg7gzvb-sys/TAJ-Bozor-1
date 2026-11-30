@@ -154,9 +154,12 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       // Без блока событий панель работает как раньше
     }
     try {
+      // Скорость работы всегда за неделю, независимо от выбранного периода
+      final weekTo = DateTime.now();
+      final weekFrom = weekTo.subtract(const Duration(days: 7));
       final res = await Supabase.instance.client.rpc('admin_work_stats', params: {
-        'p_from': from.toIso8601String(),
-        'p_to': to.toIso8601String(),
+        'p_from': weekFrom.toIso8601String(),
+        'p_to': weekTo.toIso8601String(),
       });
       if (!mounted) return;
       setState(() => _work = Map<String, dynamic>.from(res as Map));
@@ -497,7 +500,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
           Text(tr('Скорость работы', 'Суръати кор'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(tr('Среднее время от поступления до решения', 'Вақти миёна аз ворид шуда то қарор'),
+          Text(tr('Среднее время за последние 7 дней', 'Вақти миёна дар 7 рӯзи охир'),
               style: TextStyle(fontSize: 12, color: AppColors.muted)),
           const SizedBox(height: 12),
           for (final r in rows)

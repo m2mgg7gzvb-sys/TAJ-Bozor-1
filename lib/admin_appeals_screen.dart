@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'lang_store.dart';
@@ -77,7 +78,7 @@ class _AdminAppealsScreenState extends State<AdminAppealsScreen> {
   Future<void> _accept(Map<String, dynamic> appeal) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('Одобрить обжалование?', 'Шикоятро қабул кунед?')),
         content: Text(tr(
           'Отзыв будет удалён. Это нельзя отменить.',

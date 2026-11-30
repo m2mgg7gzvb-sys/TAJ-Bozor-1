@@ -48,7 +48,6 @@ class ListingDetailScreen extends StatefulWidget {
 }
 
 class _ListingDetailScreenState extends State<ListingDetailScreen> {
-  bool _descOpen = false;
   Map<String, dynamic>? _seller;
   late final Future<List<Map<String, dynamic>>> _similar = _loadSimilar();
   late final Future<List<Map<String, dynamic>>> _sellerItems = _loadSellerItems();
@@ -641,17 +640,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                   const SizedBox(height: 20),
                   Text(tr('Описание', 'Тавсиф'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
-                  Text(
-                    description,
-                    maxLines: _descOpen ? null : 6,
-                    overflow: _descOpen ? TextOverflow.visible : TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, height: 1.5),
-                  ),
-                  if (description.length > 280)
-                    TextButton(
-                      onPressed: () => setState(() => _descOpen = !_descOpen),
-                      child: Text(_descOpen ? 'Свернуть' : 'Читать полностью'),
-                    ),
+                  _ExpandableText(text: description, lines: 3),
                 ],
 
                 // История цены (показывается, если цену меняли)
@@ -966,6 +955,58 @@ class _VariantTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Текст, который сворачивается до [lines] строк. Кнопка «Читать дальше» появляется,
+/// только если текст действительно не помещается в эти строки.
+class _ExpandableText extends StatefulWidget {
+  const _ExpandableText({required this.text, required this.lines});
+
+  final String text;
+  final int lines;
+
+  @override
+  State<_ExpandableText> createState() => _ExpandableTextState();
+}
+
+class _ExpandableTextState extends State<_ExpandableText> {
+  bool _open = false;
+
+  static const _style = TextStyle(fontSize: 15, height: 1.5);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (ctx, c) {
+        final tp = TextPainter(
+          text: TextSpan(text: widget.text, style: _style),
+          maxLines: widget.lines,
+          textDirection: Directionality.of(ctx),
+          textScaler: MediaQuery.textScalerOf(ctx),
+        )..layout(maxWidth: c.maxWidth);
+        final overflows = tp.didExceedMaxLines;
+        tp.dispose();
+
+        final text = Text(
+          widget.text,
+          style: _style,
+          maxLines: _open ? null : widget.lines,
+          overflow: _open ? TextOverflow.visible : TextOverflow.ellipsis,
+        );
+        if (!overflows) return text;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            text,
+            TextButton(
+              onPressed: () => setState(() => _open = !_open),
+              child: Text(_open ? 'Свернуть' : 'Читать дальше'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

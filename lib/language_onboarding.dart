@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -56,7 +57,7 @@ class _LanguageDialogState extends State<_LanguageDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      child: AlertDialog(
+      child: IgAlertDialog(
         title: const Text(
           'Выберите язык\nЗабонро интихоб кунед',
           style: TextStyle(fontWeight: FontWeight.w800),

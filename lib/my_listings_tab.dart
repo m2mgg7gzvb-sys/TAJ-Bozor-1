@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'create_listing_screen.dart';
@@ -121,7 +122,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
   Future<void> _markSold(Map<String, dynamic> item) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: const Text('Отметить как продано?'),
         content: const Text('Объявление перейдёт в «Завершённые» и перестанет показываться в поиске.'),
         actions: [
