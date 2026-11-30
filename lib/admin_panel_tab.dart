@@ -43,6 +43,8 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   String? _error;
   Map<String, dynamic>? _stats;
   String? _adminName;
+  List<Map<String, dynamic>> _events = [];
+  Map<String, dynamic>? _chats;
   String? _adminAvatar;
   int? _online;
   Timer? _onlineTimer;
@@ -136,6 +138,24 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     });
   }
 
+  /// Последние события и статистика чатов за выбранный период.
+  Future<void> _loadFeed(DateTime from, DateTime to) async {
+    try {
+      final res = await Supabase.instance.client.rpc('admin_feed_and_chats', params: {
+        'p_from': from.toIso8601String(),
+        'p_to': to.toIso8601String(),
+      });
+      if (!mounted) return;
+      final m = Map<String, dynamic>.from(res as Map);
+      setState(() {
+        _events = [for (final e in (m['events'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
+        _chats = Map<String, dynamic>.from((m['chats'] as Map?) ?? const {});
+      });
+    } catch (_) {
+      // Без блока событий панель работает как раньше
+    }
+  }
+
   /// Имя и аватарка админа для шапки.
   Future<void> _loadProfile() async {
     final db = Supabase.instance.client;
@@ -195,6 +215,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
         _stats = Map<String, dynamic>.from(res as Map);
         _loading = false;
       });
+      _loadFeed(from, to);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -280,6 +301,10 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
             _sectionTitle(tr('Быстрые действия', 'Амалҳои зуд')),
             const SizedBox(height: 12),
             _actionsGrid(),
+            const SizedBox(height: 24),
+            _eventsCard(),
+            const SizedBox(height: 16),
+            _chatStatsCard(),
           ],
         ),
       ),
@@ -369,6 +394,146 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       ),
     );
   }
+
+  String _ago(String iso) {
+    final t = DateTime.tryParse(iso)?.toLocal();
+    if (t == null) return '';
+    final d = DateTime.now().difference(t);
+    if (d.inMinutes < 60) return tr('${math.max(d.inMinutes, 1)} мин назад', '${math.max(d.inMinutes, 1)} дақ. пеш');
+    if (d.inHours < 24) return tr('${d.inHours} ч назад', '${d.inHours} соат пеш');
+    return tr('${d.inDays} дн назад', '${d.inDays} рӯз пеш');
+  }
+
+  Widget _eventsCard() {
+    final kinds = {
+      'listing': (Icons.add_rounded, AppColors.primary),
+      'user': (Icons.person_rounded, _kBlue),
+      'report': (Icons.flag_rounded, _kOrange),
+      'complaint': (Icons.report_gmailerrorred_rounded, Colors.red),
+    };
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tr('Последние события', 'Рӯйдодҳои охирин'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              if (_active)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF24B36B), shape: BoxShape.circle)),
+                  const SizedBox(width: 6),
+                  Text(tr('Онлайн', 'Онлайн'), style: const TextStyle(color: Color(0xFF24B36B), fontWeight: FontWeight.w700)),
+                ]),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_events.isEmpty)
+            Text(tr('Пока нет событий', 'Ҳоло рӯйдод нест'), style: TextStyle(color: AppColors.muted))
+          else
+            for (final e in _events) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: (kinds[e['kind']]?.$2 ?? AppColors.primary).withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(kinds[e['kind']]?.$1 ?? Icons.circle, size: 18, color: kinds[e['kind']]?.$2 ?? AppColors.primary),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${e['title'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                          if ((e['sub'] ?? '').toString().isNotEmpty)
+                            Text('${e['sub']}', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(_ago('${e['at'] ?? ''}'), style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                  ],
+                ),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Widget _chatStatsCard() {
+    final chats = (_chats?['chats'] as num?)?.toInt() ?? 0;
+    final answered = (_chats?['answered'] as num?)?.toInt() ?? 0;
+    final avg = (_chats?['avg_minutes'] as num?)?.toDouble();
+    final pct = chats == 0 ? 0 : (answered * 100 / chats).round();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(tr('Статистика чатов', 'Чатлар статистикаси'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              SizedBox(
+                width: 120,
+                height: 120,
+                child: CustomPaint(
+                  painter: _RingPainter(chats == 0 ? 0 : answered / chats, AppColors.primary, AppColors.muted.withValues(alpha: 0.15)),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('$pct%', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                        Text(tr('Ответов', 'Ҷавобҳо'), style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _chatRow(tr('Переписок', 'Муколимаҳо'), '$chats'),
+                    const SizedBox(height: 10),
+                    _chatRow(tr('С ответом', 'Бо ҷавоб'), '$answered'),
+                    const SizedBox(height: 10),
+                    _chatRow(tr('Среднее время ответа', 'Вақти миёнаи ҷавоб'),
+                        avg == null ? '—' : tr('${avg.round()} мин', '${avg.round()} дақ.')),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chatRow(String label, String value) => Row(
+        children: [
+          Expanded(child: Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted))),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+        ],
+      );
 
   Widget _sectionTitle(String text) =>
       Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800));
@@ -777,4 +942,39 @@ class _WavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WavePainter old) => old.color != color;
+}
+
+/// Кольцо прогресса для статистики чатов.
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.progress, this.color, this.track);
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.shortestSide * 0.1;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = track;
+    canvas.drawArc(rect, 0, math.pi * 2, false, base);
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      math.pi * 2 * progress.clamp(0.0, 1.0),
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RingPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
 }
