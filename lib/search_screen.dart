@@ -136,9 +136,10 @@ class _SearchScreenState extends State<SearchScreen> {
                             color: AppColors.ink,
                             fontSize: 16,
                             // Неоновый ореол вокруг букв: близкий яркий слой и широкий мягкий
+            // Насыщенный изумрудный: мятный на светлом фоне почти не виден
             shadows: [
-              Shadow(color: Color(0xB37FE0C0), blurRadius: 8),
-              Shadow(color: Color(0x6639836F), blurRadius: 20),
+              Shadow(color: Color(0xCC39836F), blurRadius: 6),
+              Shadow(color: Color(0x8839836F), blurRadius: 16),
             ],
                           ),
                           decoration: InputDecoration(

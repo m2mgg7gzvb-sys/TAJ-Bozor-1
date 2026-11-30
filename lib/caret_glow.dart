@@ -128,9 +128,9 @@ class _CaretGlowPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
+            _glowCore.withValues(alpha: 0.42 * a),
             _glowCore.withValues(alpha: 0.3 * a),
-            _glowMint.withValues(alpha: 0.24 * a),
-            _glowMint.withValues(alpha: 0.14 * a),
+            _glowMint.withValues(alpha: 0.16 * a),
             _glowMint.withValues(alpha: 0.05 * a),
             _glowMint.withValues(alpha: 0),
           ],
