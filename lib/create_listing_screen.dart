@@ -55,6 +55,11 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   final _brandCtrl = TextEditingController();
   final _modelCtrl = TextEditingController();
   final List<XFile> _photos = [];
+  // Фото уже опубликованного объявления (в режиме правки): path и position
+  final List<Map<String, dynamic>> _existingPhotos = [];
+  // Пути фото, которые убрали при правке: удалим при сохранении
+  final List<String> _removedPhotoPaths = [];
+  int get _totalPhotos => _existingPhotos.length + _photos.length;
 
   // Характеристики автомобиля
   final _yearCtrl = TextEditingController();
@@ -225,6 +230,25 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     super.dispose();
   }
 
+  /// Фото уже опубликованного объявления: грузим из listing_images по порядку position.
+  Future<void> _loadExistingPhotos() async {
+    try {
+      final rows = await Supabase.instance.client
+          .from('listing_images')
+          .select('path, position')
+          .eq('listing_id', widget.listing!['id'] as String)
+          .order('position', ascending: true);
+      if (!mounted) return;
+      setState(() {
+        _existingPhotos
+          ..clear()
+          ..addAll(List<Map<String, dynamic>>.from(rows as List));
+      });
+    } catch (e, st) {
+      ErrorLog.report('listing_photos_load', e.toString(), st);
+    }
+  }
+
   /// Режим правки: заполняем поля уже опубликованного объявления.
   void _prefill() {
     final l = widget.listing!;
@@ -239,6 +263,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     _categoryId = l['category_id'] as int?;
     _subcategoryId = l['subcategory_id'] as int?;
     _loadSubcategories(_categoryId);
+    _loadExistingPhotos();
     final d =Map<String, dynamic>.from((l['details'] as Map?) ?? {});
     String s(String k) => '${d[k] ?? ''}';
     _brandCtrl.text = s('brand');
@@ -325,7 +350,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
   Future<void> _pickPhotos() async {
     final picked = await ImagePicker().pickMultiImage(imageQuality: 80, maxWidth: 1600);
     if (picked.isEmpty) return;
-    setState(() => _photos.addAll(picked.take(5 - _photos.length)));
+    setState(() => _photos.addAll(picked.take(5 - _totalPhotos)));
   }
 
   void _fail(String message) {
@@ -353,7 +378,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       case 'phone':
         return !widget.adminEdit && _phoneCtrl.text.length != 9;
       case 'photos':
-        return widget.listing == null && _photos.isEmpty;
+        return _totalPhotos == 0;
       case 'brand':
         return _isAuto && _brandCtrl.text.isEmpty;
       case 'model':
@@ -557,7 +582,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     final price = num.tryParse(_priceCtrl.text.trim().replaceAll(',', '.'));
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return _fail('Войдите, чтобы подать объявление');
-    if (widget.listing == null && _photos.length < 3) {
+    if (_totalPhotos < 3) {
       setState(() => _showErrors = true);
       return _fail('Добавьте минимум 3 фото');
     }
@@ -591,6 +616,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final editing = widget.listing;
       if (editing != null) {
         // Правка: фото не меняем, обновляем только текстовые поля и характеристики.
+        final listingId = editing['id'] as String;
         await db.from('listings').update({
           if (!widget.adminEdit) 'status': 'moderation',
           'category_id': _categoryId,
@@ -604,7 +630,35 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
           'lat': _lat,
           'lng': _lng,
           'details': _isAuto ? _autoDetails() : (_isPhone ? _phoneDetails() : (_isLaptop ? _laptopDetails() : (_isTech ? _techDetails() : null))),
-        }).eq('id', editing['id'] as String);
+        }).eq('id', listingId);
+
+        // Фото: удаляем убранные, перенумеровываем оставшиеся, добавляем новые.
+        for (final path in _removedPhotoPaths) {
+          await db.storage.from('listing-photos').remove([path]);
+          await db.from('listing_images').delete().eq('listing_id', listingId).eq('path', path);
+        }
+        for (var i = 0; i < _existingPhotos.length; i++) {
+          await db
+              .from('listing_images')
+              .update({'position': i})
+              .eq('listing_id', listingId)
+              .eq('path', _existingPhotos[i]['path'] as String);
+        }
+        final stamp = DateTime.now().millisecondsSinceEpoch;
+        for (var i = 0; i < _photos.length; i++) {
+          final bytes = await _photos[i].readAsBytes();
+          final path = '${user.id}/$listingId/${stamp}_$i.jpg';
+          await db.storage.from('listing-photos').uploadBinary(
+                path,
+                bytes,
+                fileOptions: const FileOptions(contentType: 'image/jpeg'),
+              );
+          await db.from('listing_images').insert({
+            'listing_id': listingId,
+            'path': path,
+            'position': _existingPhotos.length + i,
+          });
+        }
         if (!mounted) return;
         Navigator.of(context).pop(true);
         return;
@@ -1071,6 +1125,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             'От 7 до 30 дней. По истечении срока объявление снимается с публикации.',
             style: TextStyle(color: AppColors.muted, fontSize: 13),
           ),
+          ],
           const SizedBox(height: 16),
           const Text('Фото (до 5)', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
@@ -1078,13 +1133,22 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (var i = 0; i < _photos.length; i++)
+              for (var i = 0; i < _existingPhotos.length; i++)
                 Chip(
                   avatar: const Icon(Icons.image_outlined, size: 18),
                   label: Text('Фото ${i + 1}'),
+                  onDeleted: () => setState(() {
+                    _removedPhotoPaths.add(_existingPhotos[i]['path'] as String);
+                    _existingPhotos.removeAt(i);
+                  }),
+                ),
+              for (var i = 0; i < _photos.length; i++)
+                Chip(
+                  avatar: const Icon(Icons.image_outlined, size: 18),
+                  label: Text('Фото ${_existingPhotos.length + i + 1}'),
                   onDeleted: () => setState(() => _photos.removeAt(i)),
                 ),
-              if (_photos.length < 5)
+              if (_totalPhotos < 5)
                 ActionChip(
                   avatar: const Icon(Icons.add_a_photo_outlined, size: 18),
                   label: const Text('Добавить'),
@@ -1092,7 +1156,6 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
                 ),
             ],
           )),
-          ],
           if (_error != null) ...[
             const SizedBox(height: 16),
             Text(_error!, style: TextStyle(color: Colors.red.shade700)),
