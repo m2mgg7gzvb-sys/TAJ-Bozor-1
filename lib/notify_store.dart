@@ -17,6 +17,9 @@ final ValueNotifier<bool> hasUnread = ValueNotifier<bool>(false);
 /// Переписки, где есть непрочитанные сообщения — для точки у переписки.
 final ValueNotifier<Set<String>> unreadChats = ValueNotifier<Set<String>>(<String>{});
 
+/// Время последнего непрочитанного сообщения в переписке: по нему новые сверху.
+final Map<String, DateTime> unreadSentAt = <String, DateTime>{};
+
 RealtimeChannel? _channel;
 StreamSubscription<AuthState>? _authSub;
 
@@ -34,6 +37,7 @@ void _onSession(Session? session) {
   if (session == null) {
     hasUnread.value = false;
     unreadChats.value = <String>{};
+    unreadSentAt.clear();
     return;
   }
   final db = Supabase.instance.client;
@@ -153,6 +157,7 @@ Future<void> refreshUnread() async {
         if (c['status'] == 'answered') continue;
         if (c['status'] == 'waiting') {
           unread.add(id);
+          unreadSentAt.putIfAbsent(id, DateTime.now);
           continue;
         }
       }
@@ -169,8 +174,10 @@ Future<void> refreshUnread() async {
       final sentAt = DateTime.parse(m['created_at'] as String);
       if (readAt == null || sentAt.isAfter(DateTime.parse(readAt))) {
         unread.add(id);
+        unreadSentAt[id] = sentAt;
       }
     }
+    unreadSentAt.removeWhere((k, _) => !unread.contains(k));
     unreadChats.value = unread;
     // Админу точка горит и при новых жалобах, объявлениях на проверке или обращениях.
     var staffNew = false;
