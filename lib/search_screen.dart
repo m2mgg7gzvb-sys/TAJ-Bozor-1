@@ -54,7 +54,6 @@ class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProvide
             end: Alignment.bottomRight,
             colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.03)],
           ),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.2),
         ),
         child: AnimatedBuilder(
           animation: _rim,
