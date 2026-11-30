@@ -325,9 +325,10 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   Widget _metricsGrid(Map<String, dynamic> s) {
     int n(String k) => (s[k] as num?)?.toInt() ?? 0;
     final items = [
+      (Icons.inventory_2_outlined, AppColors.primary, tr('Активные за период', 'Фаъол дар давра'), n('listings_period_active'),
+          tr('опубликованы в периоде', 'дар давра гузошта шуд')),
       (Icons.post_add_rounded, _kBlue, tr('Объявления за период', 'Эълонҳо дар давра'), n('listings_created'),
-          '${n('listings_period_active')} акт. · ${n('listings_period_expired')} ист. · ${n('listings_period_hidden')} скр.'),
-      (Icons.inventory_2_outlined, AppColors.primary, tr('Активные сейчас', 'Ҳоло фаъол'), n('listings_active'), tr('всего на сайте', 'ҳамагӣ дар сайт')),
+          '${tr('всего активных', 'ҳамагӣ фаъол')}: ${n('listings_active')}'),
       (Icons.person_add_alt_1_rounded, _kPurple, tr('Регистрации', 'Сабтнома'), n('registrations'), tr('за период', 'дар давра')),
       (Icons.chat_bubble_outline_rounded, _kOrange, tr('Сообщения', 'Паёмҳо'), n('messages'), tr('за период', 'дар давра')),
     ];
