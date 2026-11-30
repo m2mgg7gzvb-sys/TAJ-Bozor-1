@@ -118,22 +118,21 @@ class _CaretGlowPainter extends CustomPainter {
     // Пульсация едва заметная: амплитуда около 8%.
     final a = presence * (0.92 + 0.08 * pulse);
 
-    // Широкий мягкий ореол с размытием по Гауссу.
+    // Один цельный ореол: радиальный градиент с максимумом у курсора и мягким размытием по Гауссу.
+    const radius = 16.0;
     canvas.drawCircle(
       center,
-      14,
+      radius,
       Paint()
-        ..color = _glowMint.withValues(alpha: 0.32 * a)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-    );
-
-    // Яркое ядро в центре, которое плавно растворяется к краям.
-    canvas.drawCircle(
-      center,
-      6,
-      Paint()
-        ..color = _glowCore.withValues(alpha: 0.4 * a)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        ..shader = RadialGradient(
+          colors: [
+            _glowCore.withValues(alpha: 0.5 * a),
+            _glowMint.withValues(alpha: 0.22 * a),
+            _glowMint.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.45, 1],
+        ).createShader(Rect.fromCircle(center: center, radius: radius))
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
   }
 
