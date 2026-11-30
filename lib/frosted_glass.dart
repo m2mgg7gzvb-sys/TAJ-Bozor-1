@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
+/// Общая сила размытия для всего стекла: 20% от прежней (было 26).
+const double kGlassBlur = 5;
+
 /// Стекло как на iPhone: размытие того, что под ним, полупрозрачный белый и тонкий светлый край.
 class FrostedGlass extends StatelessWidget {
   const FrostedGlass({
@@ -33,7 +36,7 @@ class FrostedGlass extends StatelessWidget {
       child: ClipRRect(
         borderRadius: br,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+          filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
           child: Container(
             padding: padding,
             decoration: BoxDecoration(
@@ -91,7 +94,11 @@ class GlassWindow extends StatelessWidget {
           BoxShadow(color: const Color(0xFF0B3B2E).withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 6)),
         ],
       ),
-      child: DecoratedBox(
+      child: ClipRRect(
+        borderRadius: br,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
+          child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: br,
           gradient: LinearGradient(
@@ -113,6 +120,8 @@ class GlassWindow extends StatelessWidget {
           ),
         ),
         child: child,
+          ),
+        ),
       ),
     );
   }
