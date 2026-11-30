@@ -12,6 +12,7 @@ import 'admin_mfa.dart';
 import 'admin_threads.dart';
 import 'lang_store.dart';
 import 'listing_reports.dart';
+import 'nav_state.dart';
 import 'moderation_screen.dart';
 import 'support_tickets_screen.dart';
 import 'theme.dart';
@@ -52,9 +53,42 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   Timer? _statsDebounce;
   int _tick = 0;
 
+  bool _active = false;
+
   @override
   void initState() {
     super.initState();
+    // Панель открывается только после кода: спрашиваем, когда пользователь заходит на вкладку
+    tabIndex.addListener(_onTabChanged);
+    if (tabIndex.value == panelTabIndex) _tryUnlock();
+  }
+
+  @override
+  void dispose() {
+    tabIndex.removeListener(_onTabChanged);
+    _onlineTimer?.cancel();
+    _statsDebounce?.cancel();
+    for (final sub in _subs) {
+      sub.cancel();
+    }
+    super.dispose();
+  }
+
+  void _onTabChanged() {
+    if (tabIndex.value == panelTabIndex && !_active) _tryUnlock();
+  }
+
+  Future<void> _tryUnlock() async {
+    if (!mounted) return;
+    final ok = await unlockAdminPanel(context);
+    if (ok && mounted) _activate();
+  }
+
+  /// Запускаем данные и обновления — только после успешного кода.
+  void _activate() {
+    if (_active) return;
+    _active = true;
+    setState(() {});
     _load();
     _loadOnline();
     _startLive();
@@ -160,8 +194,43 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     }
   }
 
+  /// Экран до ввода кода.
+  Widget _lockedView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_outline_rounded, size: 56, color: AppColors.primary),
+            const SizedBox(height: 16),
+            Text(
+              tr('Панель защищена', 'Панел муҳофизат шудааст'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              tr(
+                'Введите код из приложения-аутентификатора. До выхода из приложения повторно не спросим.',
+                'Рамзро аз барномаи аутентификатор ворид кунед. То баромадан аз барнома дубора напурсем.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: _tryUnlock,
+              child: Text(tr('Ввести код', 'Рамзро ворид кунед')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (!_active) return SafeArea(child: _lockedView());
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(

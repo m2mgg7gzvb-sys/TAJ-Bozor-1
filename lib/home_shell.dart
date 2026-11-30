@@ -23,6 +23,7 @@ import 'green_button.dart';
 import 'slide_up_in.dart';
 import 'account_choice.dart';
 import 'admin_panel_tab.dart';
+import 'admin_mfa.dart';
 
 /// Основа приложения: нижнее меню из 5 вкладок.
 class HomeShell extends StatefulWidget {
@@ -48,7 +49,10 @@ class _HomeShellState extends State<HomeShell> {
     _loadAdmin();
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       if (mounted) setState(() {});
-      if (state.event == AuthChangeEvent.signedOut) isAdminNow.value = false;
+      if (state.event == AuthChangeEvent.signedOut) {
+        isAdminNow.value = false;
+        lockAdminPanel();
+      }
       if (state.event == AuthChangeEvent.signedIn) {
         _loadAdmin();
         if (mounted) maybeShowLanguageOnboarding(context);
