@@ -71,7 +71,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
   Future<void> _bulk(String status, String message, String action, {bool askNote = false}) async {
     String? note;
     if (askNote) {
-      note = await askReason(context, tr('Причина для выбранных объявлений', 'Сабаб барои эълонҳои интихобшуда'));
+      note = await askReason(context, tr('Причина для выбранных объявлений', 'Сабаб барои эълонҳои интихобшуда'), required: action == 'block');
       if (note == null) return;
     }
     final ids = _selected.toList();
@@ -261,15 +261,17 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
                           onRestore: () => _set(item['id'] as String, 'active', tr('Объявление активно', 'Эълон фаъол аст'),
                               action: 'restore'),
                           onBlock: () async {
-                            final note = await askReason(context, tr('Заблокировать объявление?', 'Эълонро маҳдуд кунем?'));
+                            final note = await askReason(context, tr('Заблокировать объявление?', 'Эълонро маҳдуд кунем?'), required: true);
                             if (note == null) return;
                             _set(item['id'] as String, 'blocked', tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'),
                                 action: 'block', note: note.isEmpty ? null : note);
                           },
                           onDelete: () async {
-                            if (await confirmDeleteByTyping(context)) {
-                              _set(item['id'] as String, 'hidden', tr('Объявление удалено', 'Эълон нест карда шуд'), action: 'delete');
-                            }
+                            if (!await confirmDeleteByTyping(context)) return;
+                            if (!context.mounted) return;
+                            final note = await askReason(context, tr('Причина удаления', 'Сабаби нест кардан'), required: true);
+                            if (note == null || note.isEmpty) return;
+                            _set(item['id'] as String, 'hidden', tr('Объявление удалено', 'Эълон нест карда шуд'), action: 'delete', note: note);
                           },
                               ),
                             ),

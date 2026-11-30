@@ -158,7 +158,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Future<void> _blockListing(Map<String, dynamic> report) async {
     final listingId = report['listing_id'] as String;
-    final note = await askReason(context, 'Причина блокировки');
+    final note = await askReason(context, 'Причина блокировки', required: true);
     if (note == null) return;
     try {
       await adminSetStatus(

@@ -113,12 +113,19 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
     required String done,
     String? question,
     bool confirmDelete = false,
+    bool requireReason = false,
   }) async {
     String? note;
     if (confirmDelete) {
       if (!await confirmDeleteByTyping(context)) return;
-    } else if (question != null) {
-      final text = await askReason(context, question);
+      if (!mounted) return;
+    }
+    if (confirmDelete || question != null) {
+      final text = await askReason(
+        context,
+        question ?? tr('Причина удаления', 'Сабаби нест кардан'),
+        required: requireReason,
+      );
       if (text == null) return;
       note = text.isEmpty ? null : text;
     }
@@ -163,11 +170,11 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
     );
     final block = btn(
       tr('Заблокировать', 'Маҳдуд кардан'),
-      () => _act(status: 'blocked', action: 'block', done: tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'), question: tr('Заблокировать объявление?', 'Эълонро маҳдуд кунем?')),
+      () => _act(status: 'blocked', action: 'block', done: tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'), question: tr('Заблокировать объявление?', 'Эълонро маҳдуд кунем?'), requireReason: true),
     );
     final remove = btn(
       tr('Удалить', 'Нест кардан'),
-      () => _act(status: 'hidden', action: 'delete', done: tr('Объявление удалено', 'Эълон нест карда шуд'), confirmDelete: true),
+      () => _act(status: 'hidden', action: 'delete', done: tr('Объявление удалено', 'Эълон нест карда шуд'), confirmDelete: true, requireReason: true),
       danger: true,
     );
 
