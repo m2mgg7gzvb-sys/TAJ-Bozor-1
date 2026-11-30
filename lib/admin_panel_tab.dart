@@ -44,7 +44,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   Map<String, dynamic>? _stats;
   String? _adminName;
   List<Map<String, dynamic>> _events = [];
-  Map<String, dynamic>? _chats;
+  Map<String, dynamic>? _work;
   String? _adminAvatar;
   int? _online;
   Timer? _onlineTimer;
@@ -149,10 +149,19 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       final m = Map<String, dynamic>.from(res as Map);
       setState(() {
         _events = [for (final e in (m['events'] as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
-        _chats = Map<String, dynamic>.from((m['chats'] as Map?) ?? const {});
       });
     } catch (_) {
       // Без блока событий панель работает как раньше
+    }
+    try {
+      final res = await Supabase.instance.client.rpc('admin_work_stats', params: {
+        'p_from': from.toIso8601String(),
+        'p_to': to.toIso8601String(),
+      });
+      if (!mounted) return;
+      setState(() => _work = Map<String, dynamic>.from(res as Map));
+    } catch (_) {
+      // Без блока скорости работы панель работает как раньше
     }
   }
 
@@ -304,7 +313,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
             const SizedBox(height: 24),
             _eventsCard(),
             const SizedBox(height: 16),
-            _chatStatsCard(),
+            _workStatsCard(),
           ],
         ),
       ),
@@ -470,65 +479,70 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     );
   }
 
-  Widget _chatStatsCard() {
-    final chats = (_chats?['chats'] as num?)?.toInt() ?? 0;
-    final answered = (_chats?['answered'] as num?)?.toInt() ?? 0;
-    final avg = (_chats?['avg_minutes'] as num?)?.toDouble();
-    final pct = chats == 0 ? 0 : (answered * 100 / chats).round();
+  /// Скорость работы админов за период: сколько в среднем занимает каждая задача.
+  Widget _workStatsCard() {
+    Map<String, dynamic> part(String k) => Map<String, dynamic>.from((_work?[k] as Map?) ?? const {});
+    final rows = [
+      (Icons.fact_check_outlined, AppColors.primary, tr('Проверка объявлений', 'Санҷиши эълонҳо'), part('moderation')),
+      (Icons.support_agent_rounded, _kBlue, tr('Ответ на обращения', 'Ҷавоб ба мурољиатҳо'), part('support')),
+      (Icons.flag_outlined, _kOrange, tr('Жалобы', 'Шикоятҳо'), part('reports')),
+      (Icons.gavel_outlined, _kPurple, tr('Обжалования', 'Шикоятҳо ба баҳо'), part('appeals')),
+    ];
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: cardDecoration(radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(tr('Статистика чатов', 'Чатлар статистикаси'),
+          Text(tr('Скорость работы', 'Суръати кор'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              SizedBox(
-                width: 120,
-                height: 120,
-                child: CustomPaint(
-                  painter: _RingPainter(chats == 0 ? 0 : answered / chats, AppColors.primary, AppColors.muted.withValues(alpha: 0.15)),
-                  child: Center(
+          const SizedBox(height: 4),
+          Text(tr('Среднее время от поступления до решения', 'Вақти миёна аз ворид шуда то қарор'),
+              style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          const SizedBox(height: 12),
+          for (final r in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(color: r.$2.withValues(alpha: 0.14), shape: BoxShape.circle),
+                    child: Icon(r.$1, size: 18, color: r.$2),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$pct%', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-                        Text(tr('Ответов', 'Ҷавобҳо'), style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                        Text(r.$3, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                        Text(
+                          tr('Закрыто: ${(r.$4['count'] as num?)?.toInt() ?? 0}',
+                              'Баста шуд: ${(r.$4['count'] as num?)?.toInt() ?? 0}'),
+                          style: TextStyle(fontSize: 12, color: AppColors.muted),
+                        ),
                       ],
                     ),
                   ),
-                ),
+                  Text(
+                    _fmtMinutes((r.$4['avg_minutes'] as num?)?.toDouble()),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _chatRow(tr('Переписок', 'Муколимаҳо'), '$chats'),
-                    const SizedBox(height: 10),
-                    _chatRow(tr('С ответом', 'Бо ҷавоб'), '$answered'),
-                    const SizedBox(height: 10),
-                    _chatRow(tr('Среднее время ответа', 'Вақти миёнаи ҷавоб'),
-                        avg == null ? '—' : tr('${avg.round()} мин', '${avg.round()} дақ.')),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _chatRow(String label, String value) => Row(
-        children: [
-          Expanded(child: Text(label, style: TextStyle(fontSize: 12, color: AppColors.muted))),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
-        ],
-      );
+  String _fmtMinutes(double? m) {
+    if (m == null) return '—';
+    if (m < 60) return tr('${m.round()} мин', '${m.round()} дақ.');
+    if (m < 1440) return tr('${(m / 60).toStringAsFixed(1)} ч', '${(m / 60).toStringAsFixed(1)} соат');
+    return tr('${(m / 1440).toStringAsFixed(1)} дн', '${(m / 1440).toStringAsFixed(1)} рӯз');
+  }
 
   Widget _sectionTitle(String text) =>
       Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800));
@@ -937,39 +951,4 @@ class _WavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WavePainter old) => old.color != color;
-}
-
-/// Кольцо прогресса для статистики чатов.
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.progress, this.color, this.track);
-
-  final double progress;
-  final Color color;
-  final Color track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.shortestSide * 0.1;
-    final rect = (Offset.zero & size).deflate(stroke / 2);
-    final base = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..color = track;
-    canvas.drawArc(rect, 0, math.pi * 2, false, base);
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      math.pi * 2 * progress.clamp(0.0, 1.0),
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) =>
-      old.progress != progress || old.color != color || old.track != track;
 }
