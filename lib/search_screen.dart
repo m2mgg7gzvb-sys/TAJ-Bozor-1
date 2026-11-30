@@ -123,6 +123,9 @@ class _SearchScreenState extends State<SearchScreen> {
                           key: _fieldKey,
                           // Без серой подсветки выделения (выбор текста при этом работает)
                           selectionColor: Colors.transparent,
+                          // Без автоисправления и подсказок: iOS не подсвечивает набираемый текст серым
+                          autocorrect: false,
+                          enableSuggestions: false,
                           controller: _ctrl,
                           focusNode: _focus,
                           autofocus: true,
