@@ -1,4 +1,5 @@
 import 'lang_store.dart';
+import 'error_log.dart';
 import 'package:flutter/material.dart';
 
 import 'glass_widgets.dart';
@@ -47,7 +48,7 @@ Future<void> adminSetStatus({
     'from_value': listing?['status'],
     'to_value': status,
   });
-  await _notifyOwner(listing, action, note, await _currentAdmin());
+  await _notifyOwner(listing, listingId, action, note, await _currentAdmin());
 }
 
 /// Имя и публичный ID текущего админа (для уведомления владельцу). Ошибка не мешает решению.
@@ -75,10 +76,11 @@ String _noticeTime() {
   return '${_two(n.day)}.${_two(n.month)}.${n.year} ${_two(n.hour)}:${_two(n.minute)}';
 }
 
-/// Уведомление владельцу о решении по объявлению. Ошибка уведомления не отменяет решение.
-/// Для отклонения, блокировки и удаления в тексте: админ, ID, объявление, причина, время (последним).
+/// Уведомление владельцу о любом действии админа: и в колокольчик, и сообщением в переписке.
+/// Ошибка не отменяет решение, но попадает в журнал ошибок.
 Future<void> _notifyOwner(
   Map<String, dynamic>? listing,
+  String listingId,
   String action,
   String? note,
   ({String name, String publicId}) admin,
@@ -87,28 +89,59 @@ Future<void> _notifyOwner(
   final title = (listing?['title'] as String?) ?? '';
   final listingPid = (listing?['public_id'] as String?) ?? '—';
   final reason = (note == null || note.isEmpty) ? '—' : note;
-  String details() => tr(
-        'Администратор: ${admin.name} · ${admin.publicId}\nОбъявление: «$title» · $listingPid\nПричина: $reason\nВремя: ${_noticeTime()}',
-        'Администратор: ${admin.name} · ${admin.publicId}\nЭълон: «$title» · $listingPid\nСабаб: $reason\nВақт: ${_noticeTime()}',
-      );
-  final texts = <String, (String, String)>{
-    'approve': (tr('Объявление опубликовано', 'Эълон нашр шуд'), tr('«$title» успешно прошло проверку и опубликовано.', '«$title» санҷишро бомуваффақият гузашт ва нашр шуд.')),
-    'block': (tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'), details()),
-    'report_block': (tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'), details()),
-    'delete': (tr('Объявление удалено', 'Эълон нест карда шуд'), details()),
-    'freeze': (tr('Объявление заморожено', 'Эълон музд карда шуд'), '«$title» временно скрыто администрацией.${note == null ? '' : tr(' Причина: $note', ' Сабаб: $note')}'),
+  final heading = switch (action) {
+    'approve' => tr('Объявление опубликовано', 'Эълон нашр шуд'),
+    'block' || 'report_block' => tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'),
+    'freeze' => tr('Объявление заморожено', 'Эълон музд карда шуд'),
+    'unfreeze' => tr('Объявление разморожено', 'Эълон аз музд баромад'),
+    'restore' => tr('Объявление снова активно', 'Эълон боз фаъол аст'),
+    'delete' => tr('Объявление удалено', 'Эълон нест карда шуд'),
+    _ => null,
   };
-  final t = texts[action];
-  if (ownerId == null || t == null) return;
+  if (ownerId == null || heading == null) return;
+  final body = tr(
+    'Администратор: ${admin.name} · ${admin.publicId}\nОбъявление: «$title» · $listingPid\nПричина: $reason\nВремя: ${_noticeTime()}',
+    'Администратор: ${admin.name} · ${admin.publicId}\nЭълон: «$title» · $listingPid\nСабаб: $reason\nВақт: ${_noticeTime()}',
+  );
+  await _sendNotice(ownerId, listingId, heading, body);
+}
+
+/// Отправка уведомления через серверную функцию: она пишет в колокольчик и в переписку.
+Future<void> _sendNotice(String ownerId, String listingId, String title, String body) async {
   try {
-    await Supabase.instance.client.from('notifications').insert({
-      'user_id': ownerId,
-      'title': t.$1,
-      'body': t.$2,
-      'is_read': false,
+    await Supabase.instance.client.rpc('admin_notify_owner', params: {
+      'p_owner': ownerId,
+      'p_listing': listingId,
+      'p_title': title,
+      'p_body': body,
     });
+  } catch (e, st) {
+    ErrorLog.report('admin_notify', e.toString(), st);
+  }
+}
+
+/// Уведомление владельцу о правке объявления администратором (вызывается из формы правки).
+Future<void> adminNotifyEdit({
+  required String listingId,
+  required String ownerId,
+  required String listingTitle,
+  required String changes,
+}) async {
+  final admin = await _currentAdmin();
+  final pid = await _listingPublicId(listingId);
+  final body = tr(
+    'Администратор: ${admin.name} · ${admin.publicId}\nОбъявление: «$listingTitle» · $pid\nИзменения: $changes\nВремя: ${_noticeTime()}',
+    'Администратор: ${admin.name} · ${admin.publicId}\nЭълон: «$listingTitle» · $pid\nТағйирот: $changes\nВақт: ${_noticeTime()}',
+  );
+  await _sendNotice(ownerId, listingId, tr('Объявление изменено администратором', 'Эълон аз ҷониби администратор тағйир ёфт'), body);
+}
+
+Future<String> _listingPublicId(String listingId) async {
+  try {
+    final row = await Supabase.instance.client.from('listings').select('public_id').eq('id', listingId).maybeSingle();
+    return (row?['public_id'] as String?) ?? '—';
   } catch (_) {
-    // Уведомление не критично для решения админа
+    return '—';
   }
 }
 
@@ -119,16 +152,12 @@ Future<void> adminSendMessage(String listingId, String text) async {
   await db.from('admin_log').insert({'listing_id': listingId, 'action': 'message', 'note': text});
   final ownerId = listing?['user_id'] as String?;
   if (ownerId == null) return;
-  try {
-    await db.from('notifications').insert({
-      'user_id': ownerId,
-      'title': tr('Сообщение от администратора', 'Паём аз администратор'),
-      'body': tr('По объявлению «${listing?['title'] ?? ''}»: $text', 'Ба эълони «${listing?['title'] ?? ''}»: $text'),
-      'is_read': false,
-    });
-  } catch (_) {
-    // Сообщение в журнале уже сохранено
-  }
+  await _sendNotice(
+    ownerId,
+    listingId,
+    tr('Сообщение от администратора', 'Паём аз администратор'),
+    tr('По объявлению «${listing?['title'] ?? ''}»: $text', 'Ба эълони «${listing?['title'] ?? ''}»: $text'),
+  );
 }
 
 /// Окно с причиной. Возвращает текст (может быть пустым) или null, если отменили.
