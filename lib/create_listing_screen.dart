@@ -644,10 +644,12 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
               .eq('listing_id', listingId)
               .eq('path', _existingPhotos[i]['path'] as String);
         }
+        // Папка фото — владельца объявления, даже если правит админ.
+        final ownerId = (editing['user_id'] as String?) ?? user.id;
         final stamp = DateTime.now().millisecondsSinceEpoch;
         for (var i = 0; i < _photos.length; i++) {
           final bytes = await _photos[i].readAsBytes();
-          final path = '${user.id}/$listingId/${stamp}_$i.jpg';
+          final path = '$ownerId/$listingId/${stamp}_$i.jpg';
           await db.storage.from('listing-photos').uploadBinary(
                 path,
                 bytes,
