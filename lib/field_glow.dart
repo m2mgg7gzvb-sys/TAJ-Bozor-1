@@ -71,8 +71,9 @@ class _GlowLayer extends StatefulWidget {
 }
 
 class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
+  // Как у поля в чате: градиент по контуру медленно скользит, без затухания
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat(reverse: true);
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
 
   /// Вспышка под только что введённой буквой.
   late final AnimationController _flash =
@@ -125,7 +126,6 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
             final rect = _rectOf(field, overlayBox);
             if (rect == null) return const SizedBox.shrink();
             if (overlayBox != null) _checkTyping(field, overlayBox);
-            final p = Curves.easeInOut.transform(_c.value);
             final f = _flash.value;
             final flashCenter = _flashAt;
             return Positioned.fill(
@@ -133,29 +133,14 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned.fromRect(
-                    rect: rect.inflate(2),
+                    rect: rect.inflate(1),
                     child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: AppColors.primary.withValues(alpha: 0.5 + 0.4 * p),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.18 + 0.22 * p),
-                              blurRadius: 12 + 8 * p,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                      ),
+                      child: CustomPaint(painter: _ShimmerBorderPainter(_c.value)),
                     ),
                   ),
                   if (f > 0 && f < 1 && flashCenter != null)
                     Positioned.fromRect(
-                      rect: Rect.fromCenter(center: flashCenter, width: 56, height: 56),
+                      rect: Rect.fromCenter(center: flashCenter, width: 36, height: 36),
                       child: IgnorePointer(
                         child: Opacity(
                           opacity: (1 - f).clamp(0.0, 1.0),
@@ -191,4 +176,31 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
     final topLeft = box.localToGlobal(Offset.zero, ancestor: overlayBox);
     return topLeft & box.size;
   }
+}
+
+/// Контур поля: тонкая зелёная полоса, которая плавно скользит по кругу.
+class _ShimmerBorderPainter extends CustomPainter {
+  _ShimmerBorderPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dx = -1.0 + 2 * t;
+    final rrect = RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(14));
+    canvas.drawRRect(
+      rrect.deflate(0.8),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..shader = LinearGradient(
+          begin: Alignment(dx - 1, 0),
+          end: Alignment(dx + 1, 0),
+          colors: const [AppColors.primary, Color(0xFF7FE0C0), AppColors.primary],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ShimmerBorderPainter old) => old.t != t;
 }
