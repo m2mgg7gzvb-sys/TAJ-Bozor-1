@@ -22,7 +22,6 @@ import 'search_terms.dart';
 import 'glass_widgets.dart';
 import 'wave_background.dart';
 import 'theme.dart';
-import 'user_reviews_screen.dart';
 import 'green_button.dart';
 
 /// Проверка числа из details (хранится текстом) по диапазону «от / до».
@@ -684,20 +683,6 @@ class _ListingsScreenState extends State<ListingsScreen> {
     _reload();
   }
 
-  /// Отзывы, которые написал сам пользователь.
-  void _openMyReviews() {
-    final me = Supabase.instance.client.auth.currentUser?.id;
-    if (me == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Войдите в аккаунт, чтобы увидеть свои отзывы')),
-      );
-      return;
-    }
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => UserReviewsScreen(userId: me, byAuthor: true)),
-    );
-  }
-
   /// Строка «Рядом со мной» над списком: видно, включён ли радиус.
   Widget _nearbyRow() {
     final on = _sort == 'nearby';
@@ -723,11 +708,6 @@ class _ListingsScreenState extends State<ListingsScreen> {
           if (on)
             TextButton(onPressed: _disableNearby, child: const Text('Сбросить')),
           if (_savedTitle() != widget.title) _subscribeChip(),
-          ActionChip(
-            avatar: const Icon(Icons.rate_review_outlined, size: 18),
-            label: const Text('Мои отзывы'),
-            onPressed: _openMyReviews,
-          ),
         ],
       ),
     );

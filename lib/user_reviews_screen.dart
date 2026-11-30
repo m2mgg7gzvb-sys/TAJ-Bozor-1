@@ -208,6 +208,14 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
         _ => tr('Сначала новые', 'Аввал нав'),
       };
 
+  /// Отзывы, которые написал сам пользователь: видит только он.
+  void _openMyReviews() {
+    if (_me.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => UserReviewsScreen(userId: _me, byAuthor: true)),
+    );
+  }
+
   Future<void> _pickSort() async {
     final picked = await showModalBottomSheet<String>(
       context: context,
@@ -421,13 +429,23 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: total == 0 ? null : _pickSort,
-                  icon: const Icon(Icons.swap_vert_rounded, size: 18),
-                  label: Text(_sortLabel),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: total == 0 ? null : _pickSort,
+                    icon: const Icon(Icons.swap_vert_rounded, size: 18),
+                    label: Text(_sortLabel),
+                  ),
+                  if (_me.isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: _openMyReviews,
+                      icon: const Icon(Icons.rate_review_outlined, size: 18),
+                      label: Text(tr('Мои отзывы', 'Бознигариҳои ман')),
+                    ),
+                ],
               ),
               const SizedBox(height: 12),
               if (total == 0)
