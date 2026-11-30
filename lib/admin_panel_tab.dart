@@ -42,7 +42,8 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   bool _loading = false;
   String? _error;
   Map<String, dynamic>? _stats;
-  DateTime? _updatedAt;
+  String? _adminName;
+  String? _adminAvatar;
   int? _online;
   Timer? _onlineTimer;
   /// Сколько ждут внимания админа в каждом разделе (красная точка на плитке).
@@ -92,6 +93,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     _load();
     _loadOnline();
     _startLive();
+    _loadProfile();
     // Онлайн — каждые 30 секунд, статистика — каждую минуту, пока открыта панель
     _onlineTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _loadOnline();
@@ -132,6 +134,23 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     _statsDebounce = Timer(const Duration(seconds: 2), () {
       if (mounted) _load();
     });
+  }
+
+  /// Имя и аватарка админа для шапки.
+  Future<void> _loadProfile() async {
+    final db = Supabase.instance.client;
+    final me = db.auth.currentUser?.id;
+    if (me == null) return;
+    try {
+      final p = await db.from('profiles').select('name, avatar_url').eq('id', me).maybeSingle();
+      if (!mounted || p == null) return;
+      setState(() {
+        _adminName = (p['name'] as String?)?.trim();
+        _adminAvatar = p['avatar_url'] as String?;
+      });
+    } catch (_) {
+      // Без имени в шапке останется подпись по умолчанию
+    }
   }
 
   /// Сколько людей сейчас в приложении (отметка «был в сети» за последние 3 минуты).
@@ -175,7 +194,6 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       setState(() {
         _stats = Map<String, dynamic>.from(res as Map);
         _loading = false;
-        _updatedAt = DateTime.now();
       });
     } catch (_) {
       if (!mounted) return;
@@ -241,8 +259,6 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
           children: [
             _header(),
             const SizedBox(height: 16),
-            _welcome(),
-            const SizedBox(height: 12),
             _onlineCard(),
             const SizedBox(height: 16),
             if (_loading && _stats == null)
@@ -271,20 +287,20 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   }
 
   Widget _header() {
+    final name = (_adminName?.isNotEmpty ?? false) ? _adminName! : tr('Администратор', 'Администратор');
+    final url = (_adminAvatar?.isNotEmpty ?? false) ? _adminAvatar : null;
     return Row(
       children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.primary, AppColors.deep],
-            ),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.white, size: 28),
+        CircleAvatar(
+          radius: 26,
+          backgroundColor: AppColors.primary.withValues(alpha: 0.14),
+          backgroundImage: url != null ? NetworkImage(url) : null,
+          child: url != null
+              ? null
+              : Text(
+                  name.characters.first.toUpperCase(),
+                  style: TextStyle(color: AppColors.primary, fontSize: 20, fontWeight: FontWeight.w800),
+                ),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -292,7 +308,9 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                tr('Панель администратора', 'Панели администратор'),
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
               ),
               Text(
@@ -308,82 +326,6 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
           icon: const Icon(Icons.refresh_rounded),
         ),
       ],
-    );
-  }
-
-  Widget _welcome() {
-    final t = _updatedAt;
-    final time = t == null
-        ? ''
-        : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.deep],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 18, offset: const Offset(0, 8)),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('Добро пожаловать!', 'Хуш омадед!'),
-                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  tr('Аналитика и управление площадкой', 'Таҳлил ва идоракунии майдон'),
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(color: Color(0xFF7CFFB2), shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      tr('Онлайн', 'Онлайн'),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-                if (time.isNotEmpty)
-                  Text(
-                    time,
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
