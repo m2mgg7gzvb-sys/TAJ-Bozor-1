@@ -1,5 +1,6 @@
 import 'lang_store.dart';
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
@@ -35,7 +36,7 @@ class _AdminBroadcastScreenState extends State<AdminBroadcastScreen> {
     }
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('Отправить всем?', 'Ба ҳама фиристем?')),
         content: Text(tr('«$title» получат все пользователи. Отменить будет нельзя.', '«$title» ба ҳамаи корбарон мерасад. Бекор кардан мумкин нест.')),
         actions: [

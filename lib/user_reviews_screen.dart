@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'chat_screen.dart';
@@ -131,7 +132,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
     final ctrl = TextEditingController();
     final text = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('Обжаловать отзыв', 'Бознигариро шикоят кунед')),
         content: TextField(
           controller: ctrl,
@@ -252,7 +253,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
   void _showInfo() {
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('О проверке отзывов', 'Дар бораи санҷиши бознигариҳо')),
         content: Text(tr(
           'Оставить отзыв можно только после переписки с продавцом по объявлению. Если отзыв нарушает правила, пожалуйтесь на него, и администрация проверит.',
@@ -269,7 +270,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
     final ctrl = TextEditingController(text: r.reply ?? '');
     final text = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('Ответ на отзыв', 'Ҷавоб ба бознигарӣ')),
         content: TextField(
           controller: ctrl,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'lang_store.dart';
@@ -60,7 +61,7 @@ Future<Map<String, dynamic>?> showAccountPicker(
   return showDialog<Map<String, dynamic>>(
     context: context,
     barrierDismissible: false,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => IgAlertDialog(
       title: Text(tr('В какой аккаунт войти?', 'Ба кадом ҳисоб ворид шавем?')),
       content: Column(
         mainAxisSize: MainAxisSize.min,

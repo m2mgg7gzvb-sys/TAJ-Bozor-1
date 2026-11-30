@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:image_picker/image_picker.dart';
@@ -974,7 +975,7 @@ Future<void> _confirmDeleteAccount(BuildContext context) async {
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {
         final confirmed = controller.text.trim() == 'Delete';
-        return AlertDialog(
+        return IgAlertDialog(
           title: Text(tr('Удалить аккаунт?', 'Ҳисобро нест кардан?')),
           content: Column(
             mainAxisSize: MainAxisSize.min,

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -134,7 +135,7 @@ class _CreditApplicationScreenState extends State<CreditApplicationScreen> {
       if (!mounted) return;
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => IgAlertDialog(
           title: Text(tr('Заявка отправлена', 'Ариза фиристода шуд')),
           content: Text(tr(
             'Мы передали заявку и свяжемся с вами по номеру телефона.',

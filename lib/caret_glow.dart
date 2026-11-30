@@ -98,7 +98,7 @@ class _CaretGlowState extends State<CaretGlow> with TickerProviderStateMixin {
         if (center == null || p == 0) return const SizedBox.shrink();
         return IgnorePointer(
           child: CustomPaint(
-            painter: _CaretGlowPainter(center: center, pulse: _pulse.value, presence: p),
+            painter: CaretGlowPainter(center: center, pulse: _pulse.value, presence: p),
           ),
         );
       },
@@ -106,8 +106,8 @@ class _CaretGlowState extends State<CaretGlow> with TickerProviderStateMixin {
   }
 }
 
-class _CaretGlowPainter extends CustomPainter {
-  _CaretGlowPainter({required this.center, required this.pulse, required this.presence});
+class CaretGlowPainter extends CustomPainter {
+  CaretGlowPainter({required this.center, required this.pulse, required this.presence});
 
   final Offset center;
   final double pulse;
@@ -140,6 +140,6 @@ class _CaretGlowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CaretGlowPainter old) =>
+  bool shouldRepaint(covariant CaretGlowPainter old) =>
       old.center != center || old.pulse != pulse || old.presence != presence;
 }

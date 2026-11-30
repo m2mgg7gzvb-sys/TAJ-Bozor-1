@@ -691,9 +691,13 @@ class _ListingsScreenState extends State<ListingsScreen> {
         : _radiusKm == null
             ? 'Рядом: без ограничения'
             : 'Рядом: до ${_radiusKm!.toInt()} км';
+    // Подписка на рассылку в той же строке, что и «Рядом со мной», чтобы не занимать место
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           ChoiceChip(
             avatar: const Icon(Icons.near_me_outlined, size: 18),
@@ -703,36 +707,34 @@ class _ListingsScreenState extends State<ListingsScreen> {
           ),
           if (on)
             TextButton(onPressed: _disableNearby, child: const Text('Сбросить')),
+          if (_savedTitle() != widget.title) _subscribeChip(),
         ],
       ),
     );
   }
 
-  Widget _subscribeBar() {
+  Widget _subscribeChip() {
     return ValueListenableBuilder<List<SavedSearch>>(
       valueListenable: SavedSearchesStore.items,
       builder: (context, _, __) {
         final on = SavedSearchesStore.contains(_currentSaved());
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                final signedIn = Supabase.instance.client.auth.currentUser != null;
-                await SavedSearchesStore.toggle(_currentSaved());
-                if (!mounted) return;
-                setState(() {});
-                if (!on && !signedIn) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Войдите в аккаунт, чтобы получать уведомления о новых объявлениях'),
-                  ));
-                }
-              },
-              icon: Icon(on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded),
-              label: Text(on ? 'Вы подписаны на рассылку' : 'Подписаться на рассылку'),
-            ),
+        return ActionChip(
+          avatar: Icon(
+            on ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
+            size: 18,
           ),
+          label: Text(on ? 'Вы подписаны' : 'Подписаться на рассылку'),
+          onPressed: () async {
+            final signedIn = Supabase.instance.client.auth.currentUser != null;
+            await SavedSearchesStore.toggle(_currentSaved());
+            if (!mounted) return;
+            setState(() {});
+            if (!on && !signedIn) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Войдите в аккаунт, чтобы получать уведомления о новых объявлениях'),
+              ));
+            }
+          },
         );
       },
     );
@@ -2633,7 +2635,6 @@ class _ListingsScreenState extends State<ListingsScreen> {
             ),
           ),
           _nearbyRow(),
-          if (_savedTitle() != widget.title) _subscribeBar(),
           _subcatRow(),
           if (_carMode) _carChipsRow(),
           if (_isPhones) _phoneChipsRow(),

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:record/record.dart';
@@ -731,7 +732,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _deleteChat() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('Удалить чат?', 'Гуфтугӯро нест кунед?')),
         content: Text(tr(
           'Чат исчезнет из вашего списка. Переписка сохраняется в системе для безопасности и защиты от мошенничества.',

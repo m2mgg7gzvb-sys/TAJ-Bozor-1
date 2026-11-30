@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
@@ -77,7 +78,7 @@ class _PromoteSheetState extends State<_PromoteSheet> {
     final plan = promotePlans[_selected];
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('Подтвердите TOP', 'Тасдиқи TOP')),
         content: Text('${topExtendLine(_topLeft, plan.days)}\n\n${tr('Списать', 'Пардохт')} ${plan.price} TJS'),
         actions: [
@@ -233,6 +234,7 @@ Future<void> showTopPickSheet(BuildContext context) {
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
+    useRootNavigator: true, // поверх плавающей панели навигации, чтобы она не перекрывала окно
     builder: (_) => const _TopPickSheet(),
   );
 }
@@ -287,7 +289,7 @@ class _TopPickSheetState extends State<_TopPickSheet> {
     }
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(tr('Подтвердите TOP', 'Тасдиқи TOP')),
         content: SingleChildScrollView(
           child: Text('${lines.join('\n\n')}\n\n${tr('Итого', 'Ҷамъ')}: $total TJS'),
@@ -364,8 +366,9 @@ class _TopPickSheetState extends State<_TopPickSheet> {
           future: _items,
           builder: (context, snap) {
             if (snap.connectionState != ConnectionState.done) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
+              // Фиксированная высота, чтобы окно не прыгало во время загрузки
+              return const SizedBox(
+                height: 320,
                 child: Center(child: CircularProgressIndicator()),
               );
             }

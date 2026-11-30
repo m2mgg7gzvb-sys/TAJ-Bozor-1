@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'caret_glow.dart';
 import 'notify_store.dart';
 import 'theme.dart';
 
-/// Отметка для полей, у которых подсветка уже своя (например, поле сообщения в чате).
+/// Отметка для полей, у которых подсветка уже своя (например, поле сообщения в чате или поиск).
 /// Общая подсветка такие поля пропускает.
 class NoFieldGlow extends StatelessWidget {
   const NoFieldGlow({super.key, required this.child});
@@ -15,9 +16,9 @@ class NoFieldGlow extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
-/// Общая зелёная подсветка для всех текстовых полей приложения: при вводе поле
-/// светится поверх экрана, в фирменном зелёном цвете. Ничего не нужно вешать на каждое поле.
-/// Каждая новая буква вспыхивает зелёным свечением под собой.
+/// Общая подсветка для всех текстовых полей приложения: при вводе на поле появляется
+/// изумрудное свечение вокруг текстового курсора и тонкая переливающаяся рамка.
+/// Ничего не нужно вешать на каждое поле.
 class FieldGlow {
   FieldGlow._();
 
@@ -52,7 +53,7 @@ class FieldGlow {
   }
 }
 
-/// Ищет в поддереве поля объект, который рисует текст (RenderEditable).
+/// Ищет в поддереве поля объект, который рисует текст и каретку (RenderEditable).
 RenderEditable? _findEditable(RenderObject? node) {
   if (node == null) return null;
   if (node is RenderEditable) return node;
@@ -75,39 +76,10 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
 
-  /// Вспышка под только что введённой буквой.
-  late final AnimationController _flash =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
-
-  Element? _lastField;
-  int _lastLen = 0;
-  Offset? _flashAt;
-
   @override
   void dispose() {
     _c.dispose();
-    _flash.dispose();
     super.dispose();
-  }
-
-  /// Если в поле прибавилась буква, запоминаем место каретки и запускаем вспышку.
-  void _checkTyping(Element field, RenderObject overlayBox) {
-    final re = _findEditable(field.renderObject);
-    if (re == null) return;
-    final len = re.text?.toPlainText().length ?? 0;
-    final isSameField = _lastField == field;
-    final grew = isSameField && len > _lastLen;
-    _lastField = field;
-    _lastLen = len;
-    if (!grew) return;
-    final sel = re.selection;
-    if (sel == null || !sel.isValid || !sel.isCollapsed) return;
-    final caret = re.getLocalRectForCaret(TextPosition(offset: sel.baseOffset));
-    // Под буквой: чуть левее каретки, у нижнего края строки.
-    _flashAt = re.localToGlobal(Offset(caret.left - 6, caret.bottom - 2), ancestor: overlayBox);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _flash.forward(from: 0);
-    });
   }
 
   @override
@@ -115,19 +87,14 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
     return ValueListenableBuilder<Element?>(
       valueListenable: FieldGlow._active,
       builder: (_, field, __) {
-        if (field == null) {
-          _lastField = null;
-          return const SizedBox.shrink();
-        }
+        if (field == null) return const SizedBox.shrink();
         return AnimatedBuilder(
-          animation: Listenable.merge([_c, _flash]),
+          animation: _c,
           builder: (context, __) {
             final overlayBox = appNavigatorKey.currentState?.overlay?.context.findRenderObject();
             final rect = _rectOf(field, overlayBox);
             if (rect == null) return const SizedBox.shrink();
-            if (overlayBox != null) _checkTyping(field, overlayBox);
-            final f = _flash.value;
-            final flashCenter = _flashAt;
+            final caret = _caretCenter(field, overlayBox);
             return Positioned.fill(
               child: Stack(
                 clipBehavior: Clip.none,
@@ -138,24 +105,12 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
                       child: CustomPaint(painter: _ShimmerBorderPainter(_c.value)),
                     ),
                   ),
-                  if (f > 0 && f < 1 && flashCenter != null)
-                    Positioned.fromRect(
-                      rect: Rect.fromCenter(center: flashCenter, width: 22, height: 22),
+                  // Свечение текстового курсора: тот же ореол, что и в поиске
+                  if (caret != null)
+                    Positioned.fill(
                       child: IgnorePointer(
-                        child: Opacity(
-                          // Держится ярко почти до конца и гаснет только в самом конце, без провала посередине
-                          opacity: f < 0.6 ? 1.0 : ((1 - f) / 0.4).clamp(0.0, 1.0),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  AppColors.primary.withValues(alpha: 0.7),
-                                  AppColors.primary.withValues(alpha: 0.0),
-                                ],
-                              ),
-                            ),
-                          ),
+                        child: CustomPaint(
+                          painter: CaretGlowPainter(center: caret, pulse: _c.value, presence: 1),
                         ),
                       ),
                     ),
@@ -166,6 +121,17 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
         );
       },
     );
+  }
+
+  /// Центр каретки в координатах оверлея; null, если курсор не виден (выделен текст).
+  Offset? _caretCenter(Element field, RenderObject? overlayBox) {
+    if (overlayBox is! RenderBox || !overlayBox.hasSize) return null;
+    final re = _findEditable(field.renderObject);
+    if (re == null || !re.attached) return null;
+    final sel = re.selection;
+    if (sel == null || !sel.isValid || !sel.isCollapsed) return null;
+    final caret = re.getLocalRectForCaret(TextPosition(offset: sel.baseOffset));
+    return re.localToGlobal(caret.center, ancestor: overlayBox);
   }
 
   /// Положение поля относительно оверлея; пересчитывается каждый кадр, поэтому следует за прокруткой.

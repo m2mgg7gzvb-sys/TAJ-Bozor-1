@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'account_choice.dart';
@@ -244,7 +245,7 @@ class _LoginMethodsSheetState extends State<_LoginMethodsSheet> {
     final controller = TextEditingController();
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => IgAlertDialog(
         title: Text(title),
         content: TextField(
           controller: controller,
