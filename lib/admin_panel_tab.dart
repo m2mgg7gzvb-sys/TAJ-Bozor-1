@@ -46,52 +46,54 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   Timer? _onlineTimer;
   /// Сколько ждут внимания админа в каждом разделе (красная точка на плитке).
   Map<String, int> _counts = {};
+  final List<StreamSubscription<dynamic>> _subs = [];
+  Timer? _statsDebounce;
+  int _tick = 0;
 
   @override
   void initState() {
     super.initState();
     _load();
     _loadOnline();
-    _loadCounts();
-    // Онлайн и счётчики обновляем каждые 30 секунд, пока открыта панель
+    _startLive();
+    // Онлайн — каждые 30 секунд, статистика — каждую минуту, пока открыта панель
     _onlineTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _loadOnline();
-      _loadCounts();
+      _tick++;
+      if (_tick % 2 == 0) _load();
     });
   }
 
-  /// Счётчики «что ждёт внимания»: обращения, модерация, жалобы, обжалования, жалобы на пользователей.
-  Future<void> _loadCounts() async {
+  /// Живые счётчики «что ждёт внимания»: обновляются сразу, без перезахода в приложение.
+  void _startLive() {
     final db = Supabase.instance.client;
-    Future<int> count(Future<dynamic> Function() run) async {
-      try {
-        return ((await run()) as List).length;
-      } catch (_) {
-        return 0;
-      }
-    }
-
-    final results = await Future.wait([
-      count(() => db.from('conversations').select('id').eq('kind', 'support').eq('status', 'waiting')),
-      count(() => db.from('listings').select('id').eq('status', 'moderation')),
-      count(() => db.from('listing_reports').select('id').eq('status', 'open')),
-      count(() => db.from('review_appeals').select('id').eq('status', 'pending')),
-      count(() => db.from('complaints').select('id').eq('status', 'open')),
-    ]);
-    if (!mounted) return;
-    setState(() => _counts = {
-          'support': results[0],
-          'moder': results[1],
-          'reports': results[2],
-          'appeals': results[3],
-          'complaints': results[4],
-        });
+    _watch('support', db.from('conversations').stream(primaryKey: ['id']).eq('kind', 'support'),
+        (rows) => rows.where((r) => r['status'] == 'waiting').length);
+    _watch('moder', db.from('listings').stream(primaryKey: ['id']).eq('status', 'moderation'));
+    _watch('reports', db.from('listing_reports').stream(primaryKey: ['id']).eq('status', 'open'));
+    _watch('appeals', db.from('review_appeals').stream(primaryKey: ['id']).eq('status', 'pending'));
+    _watch('complaints', db.from('complaints').stream(primaryKey: ['id']).eq('status', 'open'));
   }
 
-  @override
-  void dispose() {
-    _onlineTimer?.cancel();
-    super.dispose();
+  void _watch(
+    String key,
+    Stream<List<Map<String, dynamic>>> stream, [
+    int Function(List<Map<String, dynamic>>)? count,
+  ]) {
+    _subs.add(stream.listen((rows) {
+      if (!mounted) return;
+      final n = count != null ? count(rows) : rows.length;
+      setState(() => _counts = {..._counts, key: n});
+      _scheduleStats();
+    }, onError: (_) {}));
+  }
+
+  /// Когда что-то изменилось в очередях, статистика тоже пересчитывается (с паузой 2 секунды).
+  void _scheduleStats() {
+    _statsDebounce?.cancel();
+    _statsDebounce = Timer(const Duration(seconds: 2), () {
+      if (mounted) _load();
+    });
   }
 
   /// Сколько людей сейчас в приложении (отметка «был в сети» за последние 3 минуты).
