@@ -36,6 +36,8 @@ class _MessagesTabState extends State<MessagesTab> {
   @override
   void initState() {
     super.initState();
+    // Новое уведомление сразу зажигает красную точку у «Уведомления», даже если непрочитанных не было.
+    notesRevision.addListener(_loadNotesDot);
     _liveChannel = Supabase.instance.client.channel('chats-live')
       ..onPostgresChanges(
         event: PostgresChangeEvent.all,
@@ -58,6 +60,7 @@ class _MessagesTabState extends State<MessagesTab> {
 
   @override
   void dispose() {
+    notesRevision.removeListener(_loadNotesDot);
     _liveChannel?.unsubscribe();
     super.dispose();
   }
