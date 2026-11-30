@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -41,11 +42,33 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   String? _error;
   Map<String, dynamic>? _stats;
   DateTime? _updatedAt;
+  int? _online;
+  Timer? _onlineTimer;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadOnline();
+    // Онлайн обновляем каждые 30 секунд, пока открыта панель
+    _onlineTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadOnline());
+  }
+
+  @override
+  void dispose() {
+    _onlineTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Сколько людей сейчас в приложении (отметка «был в сети» за последние 3 минуты).
+  Future<void> _loadOnline() async {
+    try {
+      final res = await Supabase.instance.client.rpc('admin_online_now');
+      if (!mounted) return;
+      setState(() => _online = (res as num?)?.toInt() ?? 0);
+    } catch (_) {
+      // Без числа карточка покажет прочерк
+    }
   }
 
   /// Границы периода в UTC: [от, до).
@@ -110,6 +133,8 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
             _header(),
             const SizedBox(height: 16),
             _welcome(),
+            const SizedBox(height: 12),
+            _onlineCard(),
             const SizedBox(height: 16),
             if (_loading && _stats == null)
               const Padding(
@@ -247,6 +272,47 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
                   ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Карточка «Сейчас на сайте»: сколько пользователей в приложении прямо сейчас.
+  Widget _onlineCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: cardDecoration(radius: 20),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: const Color(0xFF24B36B).withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.wifi_tethering_rounded, color: Color(0xFF24B36B), size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('Сейчас на сайте', 'Ҳоло дар сайт'),
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  tr('в приложении за последние 3 минуты', 'дар барнома дар 3 дақиқаи охир'),
+                  style: TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            _online?.toString() ?? '—',
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFF24B36B)),
           ),
         ],
       ),
