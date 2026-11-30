@@ -77,14 +77,11 @@ void _onSession(Session? session) {
       callback: (payload) {
         final row = payload.newRecord;
         notesRevision.value++;
+        // Обычные уведомления показывает push (и при открытом приложении тоже),
+        // поэтому здесь баннер только для входящего звонка.
         if (row['kind'] == 'incoming_call') {
           _shownCalls.add(row['id'] as String);
           _showIncomingCall(row);
-        } else {
-          showTopBanner(
-            (row['title'] as String?) ?? 'Уведомление',
-            (row['body'] as String?) ?? '',
-          );
         }
         refreshUnread();
       },
