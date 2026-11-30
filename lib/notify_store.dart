@@ -263,7 +263,7 @@ void showTopBanner(
                 onTap?.call();
               },
               borderRadius: BorderRadius.circular(26),
-              child: FrostedGlass(
+              child: GlassWindow(
                 radius: 26,
                 padding: const EdgeInsets.fromLTRB(12, 11, 14, 12),
                 child: Row(
