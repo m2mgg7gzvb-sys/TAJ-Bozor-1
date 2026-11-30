@@ -121,6 +121,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         const Positioned.fill(child: _GlassBackdrop()),
                         TextField(
                           key: _fieldKey,
+                          // Без серой подсветки выделения (выбор текста при этом работает)
+                          selectionColor: Colors.transparent,
                           controller: _ctrl,
                           focusNode: _focus,
                           autofocus: true,
