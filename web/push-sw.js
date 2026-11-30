@@ -1,4 +1,9 @@
 // Service worker для push-уведомлений. Регистрируется из push.js.
+
+// Новая версия сразу берёт управление: иначе телефон продолжает работать со старым воркером,
+// который показывает системный push даже при открытом приложении.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener('push', (event) => {
   let data = {};
   try {
