@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'listing_detail_screen.dart';
 import 'listing_utils.dart';
+import 'notify_store.dart';
 import 'theme.dart';
 import 'green_button.dart';
 
@@ -21,6 +22,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _future = _load();
+    notesRevision.addListener(_onNew);
+  }
+
+  @override
+  void dispose() {
+    notesRevision.removeListener(_onNew);
+    super.dispose();
+  }
+
+  /// Пришло новое уведомление: список обновляется без захода на экран заново.
+  void _onNew() {
+    if (mounted) setState(() => _future = _load());
   }
 
   Future<List<Map<String, dynamic>>> _load() async {

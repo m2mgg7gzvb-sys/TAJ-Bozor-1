@@ -14,6 +14,9 @@ final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 /// Есть непрочитанное (уведомления или сообщения) — для красной точки на вкладке.
 final ValueNotifier<bool> hasUnread = ValueNotifier<bool>(false);
 
+/// Меняется при каждом новом уведомлении: открытый экран уведомлений перечитывает список сам.
+final ValueNotifier<int> notesRevision = ValueNotifier<int>(0);
+
 /// Переписки, где есть непрочитанные сообщения — для точки у переписки.
 final ValueNotifier<Set<String>> unreadChats = ValueNotifier<Set<String>>(<String>{});
 
@@ -26,11 +29,26 @@ final Map<String, DateTime> lastActivityAt = <String, DateTime>{};
 RealtimeChannel? _channel;
 StreamSubscription<AuthState>? _authSub;
 
+/// Возврат из фона: переподключаем канал и догружаем то, что пришло, пока приложение было свёрнуто.
+class _ResumeWatcher with WidgetsBindingObserver {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (Supabase.instance.client.auth.currentSession == null) return;
+    _onSession(Supabase.instance.client.auth.currentSession);
+    refreshUnread();
+    notesRevision.value++;
+  }
+}
+
+final _ResumeWatcher _resumeWatcher = _ResumeWatcher();
+
 /// Запускаем один раз при старте приложения: следим за входом и выходом.
 void startNotifications() {
   _authSub ??= Supabase.instance.client.auth.onAuthStateChange.listen((state) {
     _onSession(state.session);
   });
+  WidgetsBinding.instance.addObserver(_resumeWatcher);
   _onSession(Supabase.instance.client.auth.currentSession);
 }
 
@@ -58,6 +76,7 @@ void _onSession(Session? session) {
       ),
       callback: (payload) {
         final row = payload.newRecord;
+        notesRevision.value++;
         if (row['kind'] == 'incoming_call') {
           _shownCalls.add(row['id'] as String);
           _showIncomingCall(row);
