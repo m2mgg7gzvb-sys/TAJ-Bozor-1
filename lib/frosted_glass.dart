@@ -54,10 +54,6 @@ class FrostedGlass extends StatelessWidget {
                         Colors.white.withValues(alpha: 0.18),
                       ],
               ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: darkMode.value ? 0.16 : 0.6),
-                width: 1,
-              ),
             ),
             child: child,
           ),
@@ -113,10 +109,6 @@ class GlassWindow extends StatelessWidget {
                     Colors.white.withValues(alpha: 0.2),
                     Colors.white.withValues(alpha: 0.03),
                   ],
-          ),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: darkMode.value ? 0.28 : 0.85),
-            width: 1.2,
           ),
         ),
         child: child,
