@@ -132,7 +132,11 @@ class _SearchScreenState extends State<SearchScreen> {
                           style: TextStyle(
                             color: AppColors.ink,
                             fontSize: 16,
-                            shadows: [Shadow(color: Color(0x8C7FE0C0), blurRadius: 10)],
+                            // Неоновый ореол вокруг букв: близкий яркий слой и широкий мягкий
+            shadows: [
+              Shadow(color: Color(0xB37FE0C0), blurRadius: 8),
+              Shadow(color: Color(0x6639836F), blurRadius: 20),
+            ],
                           ),
                           decoration: InputDecoration(
                             hintText: 'Поиск по объявлениям',
