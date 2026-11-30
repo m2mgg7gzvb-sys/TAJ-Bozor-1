@@ -140,16 +140,17 @@ class _GlowLayerState extends State<_GlowLayer> with TickerProviderStateMixin {
                   ),
                   if (f > 0 && f < 1 && flashCenter != null)
                     Positioned.fromRect(
-                      rect: Rect.fromCenter(center: flashCenter, width: 36, height: 36),
+                      rect: Rect.fromCenter(center: flashCenter, width: 22, height: 22),
                       child: IgnorePointer(
                         child: Opacity(
-                          opacity: (1 - f).clamp(0.0, 1.0),
+                          // Держится ярко почти до конца и гаснет только в самом конце, без провала посередине
+                          opacity: f < 0.6 ? 1.0 : ((1 - f) / 0.4).clamp(0.0, 1.0),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: RadialGradient(
                                 colors: [
-                                  AppColors.primary.withValues(alpha: 0.55),
+                                  AppColors.primary.withValues(alpha: 0.7),
                                   AppColors.primary.withValues(alpha: 0.0),
                                 ],
                               ),
