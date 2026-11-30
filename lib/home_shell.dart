@@ -22,6 +22,7 @@ import 'wave_background.dart';
 import 'green_button.dart';
 import 'slide_up_in.dart';
 import 'account_choice.dart';
+import 'admin_panel_tab.dart';
 
 /// Основа приложения: нижнее меню из 5 вкладок.
 class HomeShell extends StatefulWidget {
@@ -43,9 +44,13 @@ class _HomeShellState extends State<HomeShell> {
     tabIndex.addListener(_onTabChanged);
     FavoritesStore.load();
     // Подпись последней вкладки меняется после входа и выхода: «Войти» → «Профиль».
+    isAdminNow.addListener(_onAdminChanged);
+    _loadAdmin();
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       if (mounted) setState(() {});
+      if (state.event == AuthChangeEvent.signedOut) isAdminNow.value = false;
       if (state.event == AuthChangeEvent.signedIn) {
+        _loadAdmin();
         if (mounted) maybeShowLanguageOnboarding(context);
         _askPush();
         if (mounted) maybeShowContactsSetup(context);
@@ -93,8 +98,29 @@ class _HomeShellState extends State<HomeShell> {
     ));
   }
 
+  void _onAdminChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Проверяет, админ ли вошедший пользователь: от этого зависит вкладка «Панель».
+  Future<void> _loadAdmin() async {
+    final db = Supabase.instance.client;
+    final me = db.auth.currentUser?.id;
+    if (me == null) {
+      isAdminNow.value = false;
+      return;
+    }
+    try {
+      final p = await db.from('profiles').select('is_admin').eq('id', me).maybeSingle();
+      isAdminNow.value = p?['is_admin'] == true;
+    } catch (_) {
+      // Без проверки вкладка «Панель» не покажется
+    }
+  }
+
   @override
   void dispose() {
+    isAdminNow.removeListener(_onAdminChanged);
     tabIndex.removeListener(_onTabChanged);
     _authSub.cancel();
     super.dispose();
@@ -106,19 +132,22 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final admin = isAdminNow.value;
     return Scaffold(
       // Контент заходит под нижнюю панель: стекло показывает то, что под ним, без белой полосы.
       extendBody: true,
       backgroundColor: AppColors.background,
       body: WaveBackground(
         child: IndexedStack(
-          index: _index,
+          // Если админские права сняли, пока открыта «Панель», возвращаемся на «Поиск»
+          index: _index < (admin ? 6 : 5) ? _index : 0,
           children: [
             HomeTab(),
             FavoritesScreen(),
             MyListingsTab(),
             const _MessagesTab(),
             AccountTab(),
+            if (admin) const AdminPanelTab(),
           ],
         ),
       ),
@@ -148,6 +177,8 @@ class _HomeShellState extends State<HomeShell> {
                 ? tr('Профиль', 'Профил')
                 : tr('Войти', 'Ворид'),
           ),
+          if (admin)
+            _NavItem(icon: const Icon(Icons.admin_panel_settings_outlined), label: tr('Панель', 'Панел')),
         ],
       ),
         ),

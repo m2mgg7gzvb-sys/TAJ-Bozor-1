@@ -228,79 +228,12 @@ class _MessagesTabState extends State<MessagesTab> {
               padding: EdgeInsets.fromLTRB(16, 16, 16, 120 + MediaQuery.paddingOf(context).bottom),
               children: [
                 // Закреплённые разделы сверху
-                _Tile(
-                  icon: _staff ? Icons.list_alt_rounded : Icons.support_agent_rounded,
-                  title: _staff ? 'Обращения' : 'Поддержка',
-                  subtitle: _staff ? 'Все обращения пользователей' : 'Чат с командой TAJ Bozor',
-                  badge: _staff ? _badges['sup'] : null,
-                  onTap: _staff
-                      ? () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const SupportTicketsScreen()))
-                          .then((_) => _reload())
-                      : _openSupport,
-                ),
-                const SizedBox(height: 10),
-                if (_staff) ...[
+                if (!_staff) ...[
                   _Tile(
-                    icon: Icons.fact_check_outlined,
-                    title: 'Проверка объявлений',
-                    subtitle: 'Новые и изменённые объявления',
-                    badge: _badges['mod'],
-                    onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const ModerationScreen()))
-                        .then((_) => _reload()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Tile(
-                    icon: Icons.inventory_2_outlined,
-                    title: 'Все объявления',
-                    subtitle: 'Заморозка, блокировка, удаление',
-                    onTap: () => openAdminScreen(context, const AdminListingsScreen()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Tile(
-                    icon: Icons.flag_outlined,
-                    title: 'Жалобы',
-                    subtitle: 'Жалобы пользователей на объявления',
-                    badge: _badges['rep'],
-                    onTap: () => openAdminScreen(context, const ReportsScreen()).then((_) => _reload()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Tile(
-                    icon: Icons.gavel_outlined,
-                    title: 'Обжалования отзывов',
-                    subtitle: 'Продавцы оспаривают отзывы о себе',
-                    onTap: () => openAdminScreen(context, const AdminAppealsScreen()).then((_) => _reload()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Tile(
-                    icon: Icons.person_off_outlined,
-                    title: 'Жалобы на пользователей',
-                    subtitle: 'Жалобы на профили и переписку',
-                    onTap: () => openAdminScreen(context, const UserComplaintsScreen()).then((_) => _reload()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Tile(
-                    icon: Icons.history_rounded,
-                    title: 'Журнал действий',
-                    subtitle: 'Кто и что менял у объявлений',
-                    onTap: () => openAdminScreen(context, const AdminLogScreen()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Tile(
-                    icon: Icons.campaign_rounded,
-                    title: 'Рассылка',
-                    subtitle: 'Уведомление всем пользователям',
-                    onTap: () => openAdminScreen(context, const AdminBroadcastScreen()),
-                  ),
-                  const SizedBox(height: 10),
-                  _Tile(
-                    icon: Icons.manage_search_rounded,
-                    title: 'Поиск по ID',
-                    subtitle: 'Открыть объявление и управлять им',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const AdminChatsScreen()),
-                    ),
+                    icon: Icons.support_agent_rounded,
+                    title: 'Поддержка',
+                    subtitle: 'Чат с командой TAJ Bozor',
+                    onTap: _openSupport,
                   ),
                   const SizedBox(height: 10),
                 ],
