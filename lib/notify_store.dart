@@ -254,7 +254,7 @@ void showTopBanner(
       right: 0,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -266,52 +266,77 @@ void showTopBanner(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(22),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
                   child: Container(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 14, 13),
                     decoration: BoxDecoration(
-                      color: AppColors.surface.withValues(alpha: 0.72),
+                      // Как системный баннер iPhone: тёмное стекло с размытием
+                      color: const Color(0xFF1C1C1E).withValues(alpha: 0.72),
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 0.8),
-                      boxShadow: const [BoxShadow(blurRadius: 18, offset: Offset(0, 6), color: Color(0x33000000))],
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 0.6),
+                      boxShadow: const [BoxShadow(blurRadius: 20, offset: Offset(0, 8), color: Color(0x44000000))],
                     ),
-                    child: Column(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.ink,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                            letterSpacing: -0.2,
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1F5A4A),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFE8C36A), size: 24),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'TAJ Bozor',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  Text(
+                                    'сейчас',
+                                    style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600),
+                              ),
+                              if (body.isNotEmpty)
+                                Text(
+                                  body,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Color(0xFFE5E5EA), fontSize: 14, height: 1.3),
+                                ),
+                              if (secondaryLabel != null)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () {
+                                      close();
+                                      onSecondary?.call();
+                                    },
+                                    child: Text(secondaryLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                        if (body.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            body,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.3),
-                          ),
-                        ],
-                        if (secondaryLabel != null)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: () {
-                                close();
-                                onSecondary?.call();
-                              },
-                              child: Text(
-                                secondaryLabel,
-                                style: const TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
