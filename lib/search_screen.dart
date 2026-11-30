@@ -96,15 +96,32 @@ class _SearchScreenState extends State<SearchScreen> {
                           autofocus: true,
                           textInputAction: TextInputAction.search,
                           onSubmitted: _search,
+                          style: const TextStyle(color: Colors.white, fontSize: 17),
+                          cursorColor: Colors.white,
                           decoration: InputDecoration(
                             hintText: 'Поиск по объявлениям',
-                            prefixIcon: const Icon(Icons.search_rounded),
+                            hintStyle: const TextStyle(color: Color(0xFF8E8E8E), fontSize: 17),
+                            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF8E8E8E)),
+                            suffixIcon: IconButton(
+                              tooltip: 'Очистить',
+                              icon: const Icon(Icons.close_rounded, color: Colors.white),
+                              onPressed: _ctrl.clear,
+                            ),
                             filled: true,
-                            fillColor: AppColors.background,
+                            // Тёмная капсула, как в примере: без видимой рамки
+                            fillColor: const Color(0xFF141414),
                             isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(28),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(28),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(28),
                               borderSide: BorderSide.none,
                             ),
                           ),
