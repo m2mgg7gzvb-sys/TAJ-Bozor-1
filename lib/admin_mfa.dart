@@ -11,12 +11,39 @@ Future<void> openAdminScreen(BuildContext context, Widget screen) async {
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 }
 
+/// Панель открыта кодом в этом запуске приложения. Повторно не спрашиваем,
+/// пока приложение открыто и пользователь не вышел из аккаунта.
+bool _panelUnlockedThisRun = false;
+
+bool get adminPanelUnlocked => _panelUnlockedThisRun;
+
+/// Сбрасываем при выходе из аккаунта: в следующий раз код спросят снова.
+void lockAdminPanel() => _panelUnlockedThisRun = false;
+
+/// Вход в «Панель»: код из приложения-аутентификатора, один раз за запуск.
+Future<bool> unlockAdminPanel(BuildContext context) async {
+  if (_panelUnlockedThisRun) return true;
+  final ok = await _askAdminCode(context);
+  if (ok) _panelUnlockedThisRun = true;
+  return ok;
+}
+
 /// true, если сессия уже с кодом. Иначе — подключение или ввод кода.
 Future<bool> ensureAdminMfa(BuildContext context) async {
   final mfa = Supabase.instance.client.auth.mfa;
   try {
     final aal = await mfa.getAuthenticatorAssuranceLevel();
     if (aal.currentLevel.toString().contains('aal2')) return true;
+  } catch (_) {
+    // Проверим ниже через обычный путь
+  }
+  return _askAdminCode(context);
+}
+
+/// Подключение или ввод кода из приложения-аутентификатора.
+Future<bool> _askAdminCode(BuildContext context) async {
+  final mfa = Supabase.instance.client.auth.mfa;
+  try {
     final factors = await mfa.listFactors();
     final verified = factors.totp.where((f) => f.status.toString().contains('verified')).toList();
     if (!context.mounted) return false;
