@@ -10,6 +10,7 @@ import 'favorites_store.dart';
 import 'guest_prompt.dart';
 import 'home_tab.dart';
 import 'lang_store.dart';
+import 'language_onboarding.dart';
 import 'messages_tab.dart';
 import 'my_listings_tab.dart';
 import 'nav_state.dart';
@@ -45,12 +46,14 @@ class _HomeShellState extends State<HomeShell> {
     _authSub = Supabase.instance.client.auth.onAuthStateChange.listen((state) {
       if (mounted) setState(() {});
       if (state.event == AuthChangeEvent.signedIn) {
+        if (mounted) maybeShowLanguageOnboarding(context);
         _askPush();
         if (mounted) maybeShowContactsSetup(context);
         if (mounted) maybeShowAccountChoice(context);
       }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowLanguageOnboarding(context);
       _askPush();
       if (mounted) maybeShowContactsSetup(context);
     });

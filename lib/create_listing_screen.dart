@@ -555,6 +555,10 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     final price = num.tryParse(_priceCtrl.text.trim().replaceAll(',', '.'));
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return _fail('Войдите, чтобы подать объявление');
+    if (widget.listing == null && _photos.length < 3) {
+      setState(() => _showErrors = true);
+      return _fail('Добавьте минимум 3 фото');
+    }
     const requiredKeys = ['category', 'subcategory', 'title', 'price', 'city', 'phone', 'photos', 'brand', 'model'];
     if (requiredKeys.any(_emptyFor)) {
       setState(() => _showErrors = true);
