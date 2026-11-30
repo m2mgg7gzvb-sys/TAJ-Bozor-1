@@ -86,21 +86,35 @@ class _NeonRimPainter extends CustomPainter {
       ],
     ).createShader(rect);
 
-    // Мягкое широкое свечение внутри края.
+    // Постоянное слабое свечение по всему контуру: видно и в покое, до ввода текста.
     canvas.drawRRect(
       rrect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 7
+        ..strokeWidth = 6
+        ..color = _neon.withValues(alpha: 0.18),
+    );
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = _neon.withValues(alpha: 0.4),
+    );
+    // Движущийся яркий свет поверх постоянного.
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8
         ..shader = shader
         ..color = Colors.white.withValues(alpha: 0.35),
     );
-    // Яркая тонкая линия поверх свечения.
     canvas.drawRRect(
       rrect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
+        ..strokeWidth = 1.8
         ..shader = shader,
     );
   }
