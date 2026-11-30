@@ -111,7 +111,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             fillColor: AppColors.background,
                             isDense: true,
                             // Капсула без видимой рамки, как в примере
-                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 6),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(28),
                               borderSide: BorderSide.none,
