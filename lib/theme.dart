@@ -123,8 +123,17 @@ ThemeData buildAppTheme({bool dark = false}) {
       alignment: Alignment.center,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      titleTextStyle: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700),
-      contentTextStyle: TextStyle(color: ink, fontSize: 15, height: 1.35),
+      // Текст окон зелёный, как на сайте (в тёмной теме остаётся светлым)
+      titleTextStyle: TextStyle(
+        color: dark ? Colors.white : AppColors.deep,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+      contentTextStyle: TextStyle(
+        color: dark ? Colors.white : AppColors.deep,
+        fontSize: 15,
+        height: 1.35,
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: surface,
