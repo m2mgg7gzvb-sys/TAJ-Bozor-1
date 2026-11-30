@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +8,7 @@ import 'field_glow.dart';
 import 'listings_screen.dart';
 import 'saved_searches_store.dart';
 import 'theme.dart';
+import 'frosted_glass.dart';
 
 const _historyKey = 'search_history';
 
@@ -42,7 +44,9 @@ class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProvide
     final radius = BorderRadius.circular(28);
     return ClipRRect(
       borderRadius: radius,
-      child: DecoratedBox(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
+        child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
           gradient: LinearGradient(
@@ -55,6 +59,7 @@ class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProvide
         child: AnimatedBuilder(
           animation: _rim,
           builder: (_, __) => CustomPaint(painter: _NeonRimPainter(_rim.value)),
+        ),
         ),
       ),
     );
