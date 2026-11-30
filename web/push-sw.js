@@ -21,7 +21,15 @@ self.addEventListener('push', (event) => {
     options.tag = 'incoming-call';
     options.renotify = true;
   }
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    // Приложение открыто и видно: обычное уведомление покажет сама страница баннером.
+    // Звонки всё равно уходят системным push.
+    if (!isCall) {
+      const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (list.some((c) => c.visibilityState === 'visible')) return;
+    }
+    await self.registration.showNotification(title, options);
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
