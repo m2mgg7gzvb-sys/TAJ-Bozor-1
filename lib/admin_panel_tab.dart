@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -14,7 +16,11 @@ import 'support_tickets_screen.dart';
 import 'theme.dart';
 import 'user_complaints.dart';
 
-/// Вкладка «Панель» для админов: аналитика приложения и все админские разделы.
+const _kBlue = Color(0xFF2F80ED);
+const _kPurple = Color(0xFF8E5CF6);
+const _kOrange = Color(0xFFF59E0B);
+
+/// Вкладка «Панель» для админов: сводка, аналитика за период и все админские разделы.
 class AdminPanelTab extends StatefulWidget {
   const AdminPanelTab({super.key});
 
@@ -34,6 +40,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   bool _loading = false;
   String? _error;
   Map<String, dynamic>? _stats;
+  DateTime? _updatedAt;
 
   @override
   void initState() {
@@ -71,6 +78,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       setState(() {
         _stats = Map<String, dynamic>.from(res as Map);
         _loading = false;
+        _updatedAt = DateTime.now();
       });
     } catch (_) {
       if (!mounted) return;
@@ -93,240 +101,465 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 120 + MediaQuery.paddingOf(context).bottom),
-        children: [
-          Text(tr('Панель', 'Панел'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 16),
-          Text(tr('Аналитика', 'Таҳлил'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 120 + MediaQuery.paddingOf(context).bottom),
+          children: [
+            _header(),
+            const SizedBox(height: 16),
+            _welcome(),
+            const SizedBox(height: 16),
+            if (_loading && _stats == null)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Text(_error!, style: TextStyle(color: AppColors.muted)),
+              )
+            else if (_stats != null) ...[
+              _metricsGrid(_stats!),
+              const SizedBox(height: 16),
+              _analytics(_stats!),
+            ],
+            const SizedBox(height: 24),
+            _sectionTitle(tr('Быстрые действия', 'Амалҳои зуд')),
+            const SizedBox(height: 12),
+            _actionsGrid(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header() {
+    return Row(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.primary, AppColors.deep],
+            ),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Icon(Icons.admin_panel_settings_rounded, color: Colors.white, size: 28),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (var i = 0; i < _periods.length; i++)
-                ChoiceChip(
-                  label: Text(tr(_periods[i].$1, _periods[i].$2)),
-                  selected: _period == i,
-                  selectedColor: AppColors.primary.withValues(alpha: 0.18),
-                  onSelected: (_) {
-                    setState(() => _period = i);
-                    _load();
-                  },
-                ),
+              Text(
+                tr('Панель администратора', 'Панели администратор'),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+              Text(
+                tr('Управление площадкой', 'Идоракунии майдон'),
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
             ],
           ),
-          const SizedBox(height: 14),
-          if (_loading && _stats == null)
-            const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
-          else if (_error != null)
-            Text(_error!, style: TextStyle(color: AppColors.muted))
-          else if (_stats != null) ...[
-            _metricsGrid(_stats!),
-            const SizedBox(height: 16),
-            _chart(_stats!),
-          ],
-          const SizedBox(height: 24),
-          Text(tr('Управление', 'Идора'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          _PanelTile(
-            icon: Icons.list_alt_rounded,
-            title: tr('Обращения', 'Мурољиатҳо'),
-            subtitle: tr('Все обращения пользователей', 'Ҳама мурољиатҳои корбарон'),
-            onTap: () => _open(const SupportTicketsScreen(), direct: true),
+        ),
+        IconButton(
+          tooltip: tr('Обновить', 'Нав кардан'),
+          onPressed: _loading ? null : _load,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    );
+  }
+
+  Widget _welcome() {
+    final t = _updatedAt;
+    final time = t == null
+        ? ''
+        : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primary, AppColors.deep],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 18, offset: const Offset(0, 8)),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tr('Добро пожаловать!', 'Хуш омадед!'),
+                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  tr('Аналитика и управление площадкой', 'Таҳлил ва идоракунии майдон'),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13),
+                ),
+              ],
+            ),
           ),
-          _PanelTile(
-            icon: Icons.fact_check_outlined,
-            title: tr('Проверка объявлений', 'Санҷиши эълонҳо'),
-            subtitle: tr('Новые и изменённые объявления', 'Эълонҳои нав ва тағйирёфта'),
-            onTap: () => _open(const ModerationScreen(), direct: true),
-          ),
-          _PanelTile(
-            icon: Icons.inventory_2_outlined,
-            title: tr('Все объявления', 'Ҳама эълонҳо'),
-            subtitle: tr('Заморозка, блокировка, удаление', 'Яхкунӣ, масдуд, нест кардан'),
-            onTap: () => _open(const AdminListingsScreen()),
-          ),
-          _PanelTile(
-            icon: Icons.flag_outlined,
-            title: tr('Жалобы', 'Шикоятҳо'),
-            subtitle: tr('Жалобы пользователей на объявления', 'Шикоятҳо ба эълонҳо'),
-            onTap: () => _open(const ReportsScreen()),
-          ),
-          _PanelTile(
-            icon: Icons.gavel_outlined,
-            title: tr('Обжалования отзывов', 'Шикоят ба баҳоҳо'),
-            subtitle: tr('Продавцы оспаривают отзывы о себе', 'Фурӯшандагон баҳоҳоро шикоят мекунанд'),
-            onTap: () => _open(const AdminAppealsScreen()),
-          ),
-          _PanelTile(
-            icon: Icons.person_off_outlined,
-            title: tr('Жалобы на пользователей', 'Шикоят ба корбарон'),
-            subtitle: tr('Жалобы на профили и переписку', 'Шикоят ба профил ва муколима'),
-            onTap: () => _open(const UserComplaintsScreen()),
-          ),
-          _PanelTile(
-            icon: Icons.history_rounded,
-            title: tr('Журнал действий', 'Журнали амалҳо'),
-            subtitle: tr('Кто и что менял у объявлений', 'Кӣ ва чиро дар эълонҳо тағйир дод'),
-            onTap: () => _open(const AdminLogScreen()),
-          ),
-          _PanelTile(
-            icon: Icons.campaign_rounded,
-            title: tr('Рассылка', 'Паҳн кардан'),
-            subtitle: tr('Уведомление всем пользователям', 'Огоҳӣ ба ҳамаи корбарон'),
-            onTap: () => _open(const AdminBroadcastScreen()),
-          ),
-          _PanelTile(
-            icon: Icons.manage_search_rounded,
-            title: tr('Поиск по ID', 'Ҷустуҷӯ бо ID'),
-            subtitle: tr('Открыть объявление и управлять им', 'Кушодани эълон ва идоракунӣ'),
-            onTap: () => _open(const AdminChatsScreen(), direct: true),
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(color: Color(0xFF7CFFB2), shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      tr('Онлайн', 'Онлайн'),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+                if (time.isNotEmpty)
+                  Text(
+                    time,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
+  Widget _sectionTitle(String text) =>
+      Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800));
+
   Widget _metricsGrid(Map<String, dynamic> s) {
     int n(String k) => (s[k] as num?)?.toInt() ?? 0;
     final items = [
-      (tr('Регистрации', 'Сабтнома'), n('registrations')),
-      (tr('Новые объявления', 'Эълонҳои нав'), n('listings_created')),
-      (tr('Переписки', 'Муколимаҳо'), n('conversations')),
-      (tr('Сообщения', 'Паёмҳо'), n('messages')),
-      (tr('Активные объявления', 'Эълонҳои фаъол'), n('listings_active')),
-      (tr('Истекли / скрыты', 'Мӯҳлаташон гузашт / пинҳон'), n('listings_expired') + n('listings_hidden')),
+      (Icons.inventory_2_outlined, AppColors.primary, tr('Активные объявления', 'Эълонҳои фаъол'), n('listings_active'), tr('сейчас', 'ҳоло')),
+      (Icons.post_add_rounded, _kBlue, tr('Новые объявления', 'Эълонҳои нав'), n('listings_created'), tr('за период', 'дар давра')),
+      (Icons.person_add_alt_1_rounded, _kPurple, tr('Регистрации', 'Сабтнома'), n('registrations'), tr('за период', 'дар давра')),
+      (Icons.chat_bubble_outline_rounded, _kOrange, tr('Сообщения', 'Паёмҳо'), n('messages'), tr('за период', 'дар давра')),
     ];
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = (c.maxWidth - 12) / 2;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final it in items)
+              SizedBox(
+                width: w,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: cardDecoration(radius: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: it.$2.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(it.$1, color: it.$2, size: 22),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        it.$4.toString(),
+                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(it.$3, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text(it.$5, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _analytics(Map<String, dynamic> s) {
+    final raw = (s['series'] as List?) ?? const [];
+    final days = raw.length > 31 ? raw.sublist(raw.length - 31) : raw;
+    final reg = [for (final d in days) ((d as Map)['reg'] as num?)?.toDouble() ?? 0];
+    final lst = [for (final d in days) ((d as Map)['lst'] as num?)?.toDouble() ?? 0];
+    final labels = [for (final d in days) _shortDate((d as Map)['d']?.toString() ?? '')];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.bar_chart_rounded, color: AppColors.primary, size: 22),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  tr('Аналитика площадки', 'Таҳлили майдон'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < _periods.length; i++) ...[
+                  _pill(tr(_periods[i].$1, _periods[i].$2), selected: _period == i, onTap: () {
+                    setState(() => _period = i);
+                    _load();
+                  }),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _legend(AppColors.primary, tr('Регистрации', 'Сабтнома')),
+              const SizedBox(width: 14),
+              _legend(_kBlue, tr('Объявления', 'Эълонҳо')),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 170,
+            width: double.infinity,
+            child: days.length < 2
+                ? Center(child: Text(tr('Нет данных', 'Маълумот нест'), style: TextStyle(color: AppColors.muted)))
+                : CustomPaint(painter: _LineChartPainter(reg: reg, lst: lst, grid: AppColors.muted.withValues(alpha: 0.15))),
+          ),
+          if (labels.length >= 2) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(labels.first, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text(labels[labels.length ~/ 2], style: TextStyle(fontSize: 11, color: AppColors.muted)),
+                Text(labels.last, style: TextStyle(fontSize: 11, color: AppColors.muted)),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 'yyyy-mm-dd' → 'dd.mm'
+  String _shortDate(String d) => d.length >= 10 ? '${d.substring(8, 10)}.${d.substring(5, 7)}' : d;
+
+  Widget _pill(String text, {required bool selected, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : AppColors.muted.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : AppColors.ink,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _legend(Color c, String text) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Text(text, style: TextStyle(fontSize: 12, color: AppColors.muted)),
+        ],
+      );
+
+  Widget _actionsGrid() {
+    final items = [
+      (Icons.list_alt_rounded, tr('Обращения', 'Мурољиатҳо'), () => _open(const SupportTicketsScreen(), direct: true)),
+      (Icons.fact_check_outlined, tr('Проверка', 'Санҷиш'), () => _open(const ModerationScreen(), direct: true)),
+      (Icons.inventory_2_outlined, tr('Все объявления', 'Ҳама эълонҳо'), () => _open(const AdminListingsScreen())),
+      (Icons.flag_outlined, tr('Жалобы', 'Шикоятҳо'), () => _open(const ReportsScreen())),
+      (Icons.gavel_outlined, tr('Обжалования', 'Шикоят'), () => _open(const AdminAppealsScreen())),
+      (Icons.person_off_outlined, tr('Жалобы на польз.', 'Шикоят ба корбар'), () => _open(const UserComplaintsScreen())),
+      (Icons.history_rounded, tr('Журнал', 'Журнал'), () => _open(const AdminLogScreen())),
+      (Icons.campaign_rounded, tr('Рассылка', 'Паҳн кардан'), () => _open(const AdminBroadcastScreen())),
+      (Icons.manage_search_rounded, tr('Поиск по ID', 'Ҷустуҷӯ ID'), () => _open(const AdminChatsScreen(), direct: true)),
+    ];
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 3,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.0,
       children: [
         for (final it in items)
-          SizedBox(
-            width: (MediaQuery.sizeOf(context).width - 32 - 10) / 2,
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: cardDecoration(radius: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(it.$2.toString(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 4),
-                  Text(it.$1, style: TextStyle(fontSize: 13, color: AppColors.muted)),
-                ],
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: it.$3,
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: cardDecoration(radius: 20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(it.$1, color: AppColors.primary, size: 22),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      it.$2,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
       ],
     );
   }
-
-  /// Столбики по дням: регистрации и новые объявления (последние 31 день периода).
-  Widget _chart(Map<String, dynamic> s) {
-    final raw = (s['series'] as List?) ?? const [];
-    final days = raw.length > 31 ? raw.sublist(raw.length - 31) : raw;
-    if (days.isEmpty) return const SizedBox.shrink();
-    int v(dynamic m, String k) => ((m as Map)[k] as num?)?.toInt() ?? 0;
-    final maxV = days.fold<int>(1, (mx, d) {
-      final a = v(d, 'reg');
-      final b = v(d, 'lst');
-      return [mx, a, b].reduce((x, y) => x > y ? x : y);
-    });
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: cardDecoration(radius: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _legend(AppColors.primary, tr('Регистрации', 'Сабтнома')),
-              const SizedBox(width: 12),
-              _legend(AppColors.ink, tr('Объявления', 'Эълонҳо')),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 120,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final d in days)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 1),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(child: _bar(v(d, 'reg') / maxV, AppColors.primary)),
-                          Expanded(child: _bar(v(d, 'lst') / maxV, AppColors.ink)),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _bar(double fraction, Color color) => Container(
-        height: (120 * fraction).clamp(2, 120).toDouble(),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
-      );
-
-  Widget _legend(Color c, String text) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
-          const SizedBox(width: 6),
-          Text(text, style: TextStyle(fontSize: 12, color: AppColors.muted)),
-        ],
-      );
 }
 
-class _PanelTile extends StatelessWidget {
-  const _PanelTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+/// Два сглаженных графика: регистрации (зелёный с заливкой) и объявления (синий).
+class _LineChartPainter extends CustomPainter {
+  _LineChartPainter({required this.reg, required this.lst, required this.grid});
 
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
+  final List<double> reg;
+  final List<double> lst;
+  final Color grid;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: cardDecoration(radius: 14),
-            child: Row(
-              children: [
-                Icon(icon, color: AppColors.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.muted)),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded),
-              ],
-            ),
-          ),
-        ),
-      ),
+  void paint(Canvas canvas, Size size) {
+    final n = math.min(reg.length, lst.length);
+    if (n < 2) return;
+
+    // Сетка: три горизонтальные линии.
+    final gridPaint = Paint()
+      ..color = grid
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final y = size.height * i / 2;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    var maxV = 1.0;
+    for (var i = 0; i < n; i++) {
+      maxV = math.max(maxV, math.max(reg[i], lst[i]));
+    }
+    final top = 8.0;
+    final h = size.height - top;
+    List<Offset> pts(List<double> vals) => [
+          for (var i = 0; i < n; i++)
+            Offset(size.width * i / (n - 1), top + h - vals[i] / maxV * h),
+        ];
+
+    final regPts = pts(reg);
+    final lstPts = pts(lst);
+    final regPath = _smooth(regPts);
+
+    // Заливка под зелёной линией.
+    final fill = Path.from(regPath)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [AppColors.primary.withValues(alpha: 0.28), AppColors.primary.withValues(alpha: 0.0)],
+        ).createShader(Offset.zero & size),
     );
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(_smooth(lstPts), stroke..color = _kBlue);
+    canvas.drawPath(regPath, stroke..color = AppColors.primary);
+
+    // Точка на последнем дне.
+    final dot = Paint();
+    dot.color = AppColors.primary;
+    canvas.drawCircle(regPts.last, 4.5, dot);
+    dot.color = _kBlue;
+    canvas.drawCircle(lstPts.last, 4.5, dot);
   }
+
+  Path _smooth(List<Offset> p) {
+    final path = Path()..moveTo(p[0].dx, p[0].dy);
+    for (var i = 0; i < p.length - 1; i++) {
+      final a = p[i];
+      final b = p[i + 1];
+      path.quadraticBezierTo(a.dx, a.dy, (a.dx + b.dx) / 2, (a.dy + b.dy) / 2);
+    }
+    path.lineTo(p.last.dx, p.last.dy);
+    return path;
+  }
+
+  @override
+  bool shouldRepaint(covariant _LineChartPainter old) =>
+      old.reg != reg || old.lst != lst || old.grid != grid;
 }
