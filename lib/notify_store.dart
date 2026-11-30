@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -77,11 +78,15 @@ void _onSession(Session? session) {
       callback: (payload) {
         final row = payload.newRecord;
         notesRevision.value++;
-        // Обычные уведомления показывает push (и при открытом приложении тоже),
-        // поэтому здесь баннер только для входящего звонка.
         if (row['kind'] == 'incoming_call') {
           _shownCalls.add(row['id'] as String);
           _showIncomingCall(row);
+        } else {
+          // Приложение открыто: показываем баннер внутри него, системный push не дублируется.
+          showTopBanner(
+            (row['title'] as String?) ?? 'Уведомление',
+            (row['body'] as String?) ?? '',
+          );
         }
         refreshUnread();
       },
@@ -249,7 +254,7 @@ void showTopBanner(
       right: 0,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -257,49 +262,59 @@ void showTopBanner(
                 close();
                 onTap?.call();
               },
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.ink,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: const [BoxShadow(blurRadius: 12, color: Colors.black26)],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
+              borderRadius: BorderRadius.circular(22),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 0.8),
+                      boxShadow: const [BoxShadow(blurRadius: 18, offset: Offset(0, 6), color: Color(0x33000000))],
                     ),
-                    if (body.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        body,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white70, fontSize: 14),
-                      ),
-                    ],
-                    if (secondaryLabel != null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () {
-                            close();
-                            onSecondary?.call();
-                          },
-                          child: Text(
-                            secondaryLabel,
-                            style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            letterSpacing: -0.2,
                           ),
                         ),
-                      ),
-                  ],
+                        if (body.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: AppColors.muted, fontSize: 14, height: 1.3),
+                          ),
+                        ],
+                        if (secondaryLabel != null)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              onPressed: () {
+                                close();
+                                onSecondary?.call();
+                              },
+                              child: Text(
+                                secondaryLabel,
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
