@@ -16,6 +16,7 @@ import 'listing_draft.dart';
 import 'tech_catalog.dart';
 import 'phone_catalog.dart';
 import 'theme.dart';
+import 'admin_log.dart';
 import 'green_button.dart';
 
 const _bodyTypes = ['Седан', 'Хэтчбек', 'Универсал', 'Кроссовер', 'Внедорожник', 'Купе', 'Кабриолет', 'Минивэн', 'Пикап'];
@@ -660,6 +661,15 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
             'path': path,
             'position': _existingPhotos.length + i,
           });
+        }
+        if (widget.adminEdit) {
+          final photosChanged = _removedPhotoPaths.isNotEmpty || _photos.isNotEmpty;
+          await adminNotifyEdit(
+            listingId: listingId,
+            ownerId: (editing['user_id'] as String?) ?? '',
+            listingTitle: title,
+            changes: photosChanged ? 'текст, характеристики, фото' : 'текст, характеристики',
+          );
         }
         if (!mounted) return;
         Navigator.of(context).pop(true);
