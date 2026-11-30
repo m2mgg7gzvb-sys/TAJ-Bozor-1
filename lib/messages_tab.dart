@@ -267,20 +267,15 @@ class _MessagesTabState extends State<MessagesTab> {
                     builder: (_, unread, __) {
                       final list = chats.where((c) => c['kind'] != 'support').toList()
                         ..sort((a, b) {
-                          // Закреплённые сверху, затем непрочитанные
+                          // Закреплённые сверху, затем по последнему сообщению: свежее — выше
                           final pa = a['_pinned'] == true ? 0 : 1;
                           final pb = b['_pinned'] == true ? 0 : 1;
                           if (pa != pb) return pa.compareTo(pb);
-                          final ua = unread.contains(a['id']) ? 0 : 1;
-                          final ub = unread.contains(b['id']) ? 0 : 1;
-                          if (ua != ub) return ua.compareTo(ub);
-                          // Среди непрочитанных сверху та, где сообщение пришло последним
-                          if (ua == 0) {
-                            final ta = unreadSentAt[a['id']] ?? DateTime(2000);
-                            final tb = unreadSentAt[b['id']] ?? DateTime(2000);
-                            return tb.compareTo(ta);
-                          }
-                          return 0;
+                          DateTime at(Map<String, dynamic> c) =>
+                              lastActivityAt[c['id']] ??
+                              DateTime.tryParse(c['created_at'] as String? ?? '') ??
+                              DateTime(2000);
+                          return at(b).compareTo(at(a));
                         });
                       return Column(
                         children: [

@@ -20,6 +20,9 @@ final ValueNotifier<Set<String>> unreadChats = ValueNotifier<Set<String>>(<Strin
 /// Время последнего непрочитанного сообщения в переписке: по нему новые сверху.
 final Map<String, DateTime> unreadSentAt = <String, DateTime>{};
 
+/// Время последнего сообщения (своего или чужого) в каждой переписке: по нему список сортируется.
+final Map<String, DateTime> lastActivityAt = <String, DateTime>{};
+
 RealtimeChannel? _channel;
 StreamSubscription<AuthState>? _authSub;
 
@@ -38,6 +41,7 @@ void _onSession(Session? session) {
     hasUnread.value = false;
     unreadChats.value = <String>{};
     unreadSentAt.clear();
+    lastActivityAt.clear();
     return;
   }
   final db = Supabase.instance.client;
@@ -150,6 +154,7 @@ Future<void> refreshUnread() async {
         await db.from('conversations').select('id, kind, status, buyer_id'));
     final prefs = await SharedPreferences.getInstance();
     final unread = <String>{};
+    lastActivityAt.clear();
     for (final c in convs) {
       final id = c['id'] as String;
       // Обращения сотрудника: завершённые не считаются, ожидающие считаются новыми всегда
@@ -169,6 +174,7 @@ Future<void> refreshUnread() async {
           .limit(1));
       if (last.isEmpty) continue;
       final m = last.first;
+      lastActivityAt[id] = DateTime.parse(m['created_at'] as String);
       if (m['sender_id'] == me) continue;
       final readAt = prefs.getString('read_$id');
       final sentAt = DateTime.parse(m['created_at'] as String);

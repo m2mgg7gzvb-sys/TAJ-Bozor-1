@@ -345,11 +345,6 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
             ],
           ),
         ),
-        IconButton(
-          tooltip: tr('Обновить', 'Нав кардан'),
-          onPressed: _loading ? null : _load,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
       ],
     );
   }
