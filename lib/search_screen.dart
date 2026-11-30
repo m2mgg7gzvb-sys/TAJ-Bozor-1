@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,18 +42,19 @@ class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProvide
     final radius = BorderRadius.circular(28);
     return ClipRRect(
       borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.18),
-            borderRadius: radius,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.03)],
           ),
-          child: AnimatedBuilder(
-            animation: _rim,
-            builder: (_, __) => CustomPaint(painter: _NeonRimPainter(_rim.value)),
-          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.2),
+        ),
+        child: AnimatedBuilder(
+          animation: _rim,
+          builder: (_, __) => CustomPaint(painter: _NeonRimPainter(_rim.value)),
         ),
       ),
     );
