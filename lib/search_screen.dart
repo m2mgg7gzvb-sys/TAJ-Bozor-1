@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'caret_glow.dart';
 import 'listings_screen.dart';
 import 'saved_searches_store.dart';
 import 'theme.dart';
@@ -18,6 +19,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
+  final _fieldKey = GlobalKey();
   List<String> _history = [];
 
   @override
@@ -85,24 +87,37 @@ class _SearchScreenState extends State<SearchScreen> {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: _ctrl,
-                      focusNode: _focus,
-                      autofocus: true,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: _search,
-                      decoration: InputDecoration(
-                        hintText: 'Поиск по объявлениям',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        filled: true,
-                        fillColor: AppColors.background,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
+                    child: Stack(
+                      children: [
+                        TextField(
+                          key: _fieldKey,
+                          controller: _ctrl,
+                          focusNode: _focus,
+                          autofocus: true,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: _search,
+                          decoration: InputDecoration(
+                            hintText: 'Поиск по объявлениям',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            filled: true,
+                            fillColor: AppColors.background,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
                         ),
-                      ),
+                        // Свечение текстового курсора (поверх поля, не перехватывает касания)
+                        Positioned.fill(
+                          child: CaretGlow(
+                            controller: _ctrl,
+                            focusNode: _focus,
+                            fieldKey: _fieldKey,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   TextButton(
