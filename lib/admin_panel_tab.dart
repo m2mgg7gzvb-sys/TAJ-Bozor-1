@@ -44,14 +44,48 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   DateTime? _updatedAt;
   int? _online;
   Timer? _onlineTimer;
+  /// Сколько ждут внимания админа в каждом разделе (красная точка на плитке).
+  Map<String, int> _counts = {};
 
   @override
   void initState() {
     super.initState();
     _load();
     _loadOnline();
-    // Онлайн обновляем каждые 30 секунд, пока открыта панель
-    _onlineTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadOnline());
+    _loadCounts();
+    // Онлайн и счётчики обновляем каждые 30 секунд, пока открыта панель
+    _onlineTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _loadOnline();
+      _loadCounts();
+    });
+  }
+
+  /// Счётчики «что ждёт внимания»: обращения, модерация, жалобы, обжалования, жалобы на пользователей.
+  Future<void> _loadCounts() async {
+    final db = Supabase.instance.client;
+    Future<int> count(Future<dynamic> Function() run) async {
+      try {
+        return ((await run()) as List).length;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    final results = await Future.wait([
+      count(() => db.from('conversations').select('id').eq('kind', 'support').eq('status', 'waiting')),
+      count(() => db.from('listings').select('id').eq('status', 'moderation')),
+      count(() => db.from('listing_reports').select('id').eq('status', 'open')),
+      count(() => db.from('review_appeals').select('id').eq('status', 'pending')),
+      count(() => db.from('complaints').select('id').eq('status', 'open')),
+    ]);
+    if (!mounted) return;
+    setState(() => _counts = {
+          'support': results[0],
+          'moder': results[1],
+          'reports': results[2],
+          'appeals': results[3],
+          'complaints': results[4],
+        });
   }
 
   @override
@@ -489,37 +523,76 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
         ],
       );
 
+  /// Быстрые действия: две строки, прокрутка вбок. Разделы с ожидающими задачами
+  /// (красная точка) поднимаются в начало.
   Widget _actionsGrid() {
-    final items = [
-      (Icons.list_alt_rounded, tr('Обращения', 'Мурољиатҳо'), () => _open(const SupportTicketsScreen(), direct: true)),
-      (Icons.fact_check_outlined, tr('Проверка', 'Санҷиш'), () => _open(const ModerationScreen(), direct: true)),
-      (Icons.inventory_2_outlined, tr('Все объявления', 'Ҳама эълонҳо'), () => _open(const AdminListingsScreen())),
-      (Icons.flag_outlined, tr('Жалобы', 'Шикоятҳо'), () => _open(const ReportsScreen())),
-      (Icons.gavel_outlined, tr('Обжалования', 'Шикоят'), () => _open(const AdminAppealsScreen())),
-      (Icons.person_off_outlined, tr('Жалобы на польз.', 'Шикоят ба корбар'), () => _open(const UserComplaintsScreen())),
-      (Icons.history_rounded, tr('Журнал', 'Журнал'), () => _open(const AdminLogScreen())),
-      (Icons.campaign_rounded, tr('Рассылка', 'Паҳн кардан'), () => _open(const AdminBroadcastScreen())),
-      (Icons.manage_search_rounded, tr('Поиск по ID', 'Ҷустуҷӯ ID'), () => _open(const AdminChatsScreen(), direct: true)),
+    final items = <(String, IconData, String, VoidCallback)>[
+      ('support', Icons.list_alt_rounded, tr('Обращения', 'Мурољиатҳо'), () => _open(const SupportTicketsScreen(), direct: true)),
+      ('moder', Icons.fact_check_outlined, tr('Проверка', 'Санҷиш'), () => _open(const ModerationScreen(), direct: true)),
+      ('', Icons.inventory_2_outlined, tr('Все объявления', 'Ҳама эълонҳо'), () => _open(const AdminListingsScreen())),
+      ('reports', Icons.flag_outlined, tr('Жалобы', 'Шикоятҳо'), () => _open(const ReportsScreen())),
+      ('appeals', Icons.gavel_outlined, tr('Обжалования', 'Шикоят'), () => _open(const AdminAppealsScreen())),
+      ('complaints', Icons.person_off_outlined, tr('Жалобы на польз.', 'Шикоят ба корбар'), () => _open(const UserComplaintsScreen())),
+      ('', Icons.history_rounded, tr('Журнал', 'Журнал'), () => _open(const AdminLogScreen())),
+      ('', Icons.campaign_rounded, tr('Рассылка', 'Паҳн кардан'), () => _open(const AdminBroadcastScreen())),
+      ('', Icons.manage_search_rounded, tr('Поиск по ID', 'Ҷустуҷӯ ID'), () => _open(const AdminChatsScreen(), direct: true)),
     ];
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 3,
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 1.0,
-      children: [
-        for (final it in items)
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: it.$3,
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: cardDecoration(radius: 20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+
+    // Сначала разделы с ожидающими задачами, остальные — в исходном порядке
+    final order = List<int>.generate(items.length, (i) => i);
+    int pending(int i) => _counts[items[i].$1] ?? 0;
+    order.sort((a, b) {
+      final pa = pending(a) > 0 ? 0 : 1;
+      final pb = pending(b) > 0 ? 0 : 1;
+      if (pa != pb) return pa - pb;
+      return a - b;
+    });
+    final sorted = [for (final i in order) items[i]];
+    // Заполняем столбцами: первый элемент — верхняя строка, второй — нижняя и т. д.
+    final top = [for (var i = 0; i < sorted.length; i += 2) sorted[i]];
+    final bottom = [for (var i = 1; i < sorted.length; i += 2) sorted[i]];
+
+    Widget row(List<(String, IconData, String, VoidCallback)> list) => Row(
+          children: [
+            for (final it in list)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: _actionTile(it.$1, it.$2, it.$3, it.$4),
+              ),
+          ],
+        );
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Column(
+        children: [
+          row(top),
+          const SizedBox(height: 10),
+          row(bottom),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionTile(String key, IconData icon, String title, VoidCallback onTap) {
+    final count = _counts[key] ?? 0;
+    return SizedBox(
+      width: 96,
+      height: 118,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+            decoration: cardDecoration(radius: 20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
                   children: [
                     Container(
                       width: 44,
@@ -528,22 +601,42 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
                         color: AppColors.primary.withValues(alpha: 0.14),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(it.$1, color: AppColors.primary, size: 22),
+                      child: Icon(icon, color: AppColors.primary, size: 22),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      it.$2,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2),
-                    ),
+                    if (count > 0)
+                      Positioned(
+                        right: -6,
+                        top: -4,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.red,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: Colors.white, width: 1.5),
+                          ),
+                          child: Text(
+                            count > 99 ? '99+' : '$count',
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, height: 1.2),
+                ),
+              ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
