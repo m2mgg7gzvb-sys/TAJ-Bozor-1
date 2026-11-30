@@ -47,6 +47,8 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   /// Сколько ждут внимания админа в каждом разделе (красная точка на плитке).
   Map<String, int> _counts = {};
   final List<StreamSubscription<dynamic>> _subs = [];
+  /// Когда в разделе последний раз прибавилось ожидающее — такой раздел выводим первым.
+  final Map<String, DateTime> _bumpedAt = {};
   Timer? _statsDebounce;
   int _tick = 0;
 
@@ -83,6 +85,8 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     _subs.add(stream.listen((rows) {
       if (!mounted) return;
       final n = count != null ? count(rows) : rows.length;
+      final first = !_counts.containsKey(key);
+      if (!first && n > (_counts[key] ?? 0)) _bumpedAt[key] = DateTime.now();
       setState(() => _counts = {..._counts, key: n});
       _scheduleStats();
     }, onError: (_) {}));
@@ -540,13 +544,19 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       ('', Icons.manage_search_rounded, tr('Поиск по ID', 'Ҷустуҷӯ ID'), () => _open(const AdminChatsScreen(), direct: true)),
     ];
 
-    // Сначала разделы с ожидающими задачами, остальные — в исходном порядке
+    // Сначала разделы с ожидающими задачами: тот, где последним прибавилось, — первым.
+    // Остальные — в исходном порядке.
     final order = List<int>.generate(items.length, (i) => i);
     int pending(int i) => _counts[items[i].$1] ?? 0;
+    DateTime bumped(int i) => _bumpedAt[items[i].$1] ?? DateTime(2000);
     order.sort((a, b) {
       final pa = pending(a) > 0 ? 0 : 1;
       final pb = pending(b) > 0 ? 0 : 1;
       if (pa != pb) return pa - pb;
+      if (pa == 0) {
+        final byTime = bumped(b).compareTo(bumped(a));
+        if (byTime != 0) return byTime;
+      }
       return a - b;
     });
     final sorted = [for (final i in order) items[i]];

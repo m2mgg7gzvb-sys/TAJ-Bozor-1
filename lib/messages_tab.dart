@@ -273,7 +273,14 @@ class _MessagesTabState extends State<MessagesTab> {
                           if (pa != pb) return pa.compareTo(pb);
                           final ua = unread.contains(a['id']) ? 0 : 1;
                           final ub = unread.contains(b['id']) ? 0 : 1;
-                          return ua.compareTo(ub);
+                          if (ua != ub) return ua.compareTo(ub);
+                          // Среди непрочитанных сверху та, где сообщение пришло последним
+                          if (ua == 0) {
+                            final ta = unreadSentAt[a['id']] ?? DateTime(2000);
+                            final tb = unreadSentAt[b['id']] ?? DateTime(2000);
+                            return tb.compareTo(ta);
+                          }
+                          return 0;
                         });
                       return Column(
                         children: [
