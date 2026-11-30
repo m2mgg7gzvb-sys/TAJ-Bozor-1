@@ -32,9 +32,9 @@ class _ModerationScreenState extends State<ModerationScreen> {
   void _reload() => setState(() => _future = _load());
 
   /// Меняет статус объявления: active — разрешить, blocked — заблокировать, hidden — удалить.
-  Future<void> _set(String id, String status, String message, String action) async {
+  Future<void> _set(String id, String status, String message, String action, {String? note}) async {
     try {
-      await adminSetStatus(listingId: id, status: status, action: action);
+      await adminSetStatus(listingId: id, status: status, action: action, note: note);
       _reload();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     } catch (_) {
@@ -106,11 +106,17 @@ class _ModerationScreenState extends State<ModerationScreen> {
                       MaterialPageRoute(builder: (_) => ListingDetailScreen(item: item)),
                     ),
                     onApprove: () => _set(item['id'] as String, 'active', 'Объявление опубликовано', 'approve'),
-                    onBlock: () => _set(item['id'] as String, 'blocked', 'Объявление заблокировано', 'block'),
+                    onBlock: () async {
+                      final note = await askReason(context, 'Причина отклонения');
+                      if (note == null || note.isEmpty) return;
+                      _set(item['id'] as String, 'blocked', 'Объявление заблокировано', 'block', note: note);
+                    },
                     onDelete: () async {
-                      if (await confirmDeleteByTyping(context)) {
-                        _set(item['id'] as String, 'hidden', 'Объявление удалено', 'delete');
-                      }
+                      if (!await confirmDeleteByTyping(context)) return;
+                      if (!context.mounted) return;
+                      final note = await askReason(context, 'Причина удаления', required: true);
+                      if (note == null || note.isEmpty) return;
+                      _set(item['id'] as String, 'hidden', 'Объявление удалено', 'delete', note: note);
                     },
                   ),
                   const SizedBox(height: 10),

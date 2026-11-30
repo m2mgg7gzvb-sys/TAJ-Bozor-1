@@ -36,7 +36,7 @@ Future<void> adminSetStatus({
   final db = Supabase.instance.client;
   final listing = await db
       .from('listings')
-      .select('user_id, title, status')
+      .select('user_id, title, status, public_id')
       .eq('id', listingId)
       .maybeSingle();
   await db.from('listings').update({'status': status, 'admin_note': note}).eq('id', listingId);
@@ -47,16 +47,55 @@ Future<void> adminSetStatus({
     'from_value': listing?['status'],
     'to_value': status,
   });
-  await _notifyOwner(listing, action, note);
+  await _notifyOwner(listing, action, note, await _currentAdmin());
+}
+
+/// Имя и публичный ID текущего админа (для уведомления владельцу). Ошибка не мешает решению.
+Future<({String name, String publicId})> _currentAdmin() async {
+  try {
+    final db = Supabase.instance.client;
+    final uid = db.auth.currentUser?.id;
+    if (uid == null) return (name: '—', publicId: '—');
+    final p = await db.from('profiles').select('name, public_id').eq('id', uid).maybeSingle();
+    final name = (p?['name'] as String?)?.trim();
+    return (
+      name: (name == null || name.isEmpty) ? tr('Админ', 'Админ') : name,
+      publicId: (p?['public_id'] as String?) ?? '—',
+    );
+  } catch (_) {
+    return (name: tr('Админ', 'Админ'), publicId: '—');
+  }
+}
+
+String _two(int v) => v.toString().padLeft(2, '0');
+
+/// Время для уведомления: дд.мм.гггг чч:мм.
+String _noticeTime() {
+  final n = DateTime.now();
+  return '${_two(n.day)}.${_two(n.month)}.${n.year} ${_two(n.hour)}:${_two(n.minute)}';
 }
 
 /// Уведомление владельцу о решении по объявлению. Ошибка уведомления не отменяет решение.
-Future<void> _notifyOwner(Map<String, dynamic>? listing, String action, String? note) async {
+/// Для отклонения, блокировки и удаления в тексте: админ, ID, объявление, причина, время (последним).
+Future<void> _notifyOwner(
+  Map<String, dynamic>? listing,
+  String action,
+  String? note,
+  ({String name, String publicId}) admin,
+) async {
   final ownerId = listing?['user_id'] as String?;
   final title = (listing?['title'] as String?) ?? '';
+  final listingPid = (listing?['public_id'] as String?) ?? '—';
+  final reason = (note == null || note.isEmpty) ? '—' : note;
+  String details() => tr(
+        'Администратор: ${admin.name} · ${admin.publicId}\nОбъявление: «$title» · $listingPid\nПричина: $reason\nВремя: ${_noticeTime()}',
+        'Администратор: ${admin.name} · ${admin.publicId}\nЭълон: «$title» · $listingPid\nСабаб: $reason\nВақт: ${_noticeTime()}',
+      );
   final texts = <String, (String, String)>{
     'approve': (tr('Объявление опубликовано', 'Эълон нашр шуд'), tr('«$title» успешно прошло проверку и опубликовано.', '«$title» санҷишро бомуваффақият гузашт ва нашр шуд.')),
-    'block': (tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'), '«$title» заблокировано администрацией.${note == null ? '' : tr(' Причина: $note', ' Сабаб: $note')}'),
+    'block': (tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'), details()),
+    'report_block': (tr('Объявление заблокировано', 'Эълон маҳдуд карда шуд'), details()),
+    'delete': (tr('Объявление удалено', 'Эълон нест карда шуд'), details()),
     'freeze': (tr('Объявление заморожено', 'Эълон музд карда шуд'), '«$title» временно скрыто администрацией.${note == null ? '' : tr(' Причина: $note', ' Сабаб: $note')}'),
   };
   final t = texts[action];
@@ -93,7 +132,8 @@ Future<void> adminSendMessage(String listingId, String text) async {
 }
 
 /// Окно с причиной. Возвращает текст (может быть пустым) или null, если отменили.
-Future<String?> askReason(BuildContext context, String title) async {
+/// [required]: без причины кнопка «Далее» не нажимается (отклонение и удаление).
+Future<String?> askReason(BuildContext context, String title, {bool required = false}) async {
   final ctrl = TextEditingController();
   final result = await showDialog<String>(
     context: context,
@@ -104,7 +144,9 @@ Future<String?> askReason(BuildContext context, String title) async {
         autofocus: true,
         maxLines: 3,
         decoration: InputDecoration(
-          hintText: tr('Причина (увидит владелец, можно пропустить)', 'Сабаб (соҳиб мебинад, метавонед гузаред)'),
+          hintText: required
+              ? tr('Причина (обязательно, увидит владелец)', 'Сабаб (ҳатмӣ, соҳиб мебинад)')
+              : tr('Причина (увидит владелец, можно пропустить)', 'Сабаб (соҳиб мебинад, метавонед гузаред)'),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
@@ -117,11 +159,16 @@ Future<String?> askReason(BuildContext context, String title) async {
           onPressed: () => Navigator.pop(ctx),
           child: Text(tr('Отмена', 'Бекор'), style: TextStyle(fontWeight: FontWeight.w700)),
         ),
-        GreenButton(
-height: 50,
-
-          onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-          child: Text(tr('Далее', 'Идома'), style: TextStyle(fontWeight: FontWeight.w700)),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: ctrl,
+          builder: (_, v, __) {
+            final blocked = required && v.text.trim().isEmpty;
+            return GreenButton(
+              height: 50,
+              onPressed: blocked ? null : () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: Text(tr('Далее', 'Идома'), style: TextStyle(fontWeight: FontWeight.w700)),
+            );
+          },
         ),
       ],
     ),
@@ -140,6 +187,111 @@ class AdminLogScreen extends StatefulWidget {
 
 class _AdminLogScreenState extends State<AdminLogScreen> {
   late final Future<List<Map<String, dynamic>>> _future = _load();
+  final _qCtrl = TextEditingController();
+  String _query = '';
+  /// 0 — все, 1 — сегодня, 2 — 7 дней, 3 — 30 дней.
+  int _range = 0;
+  DateTime? _day;
+
+  @override
+  void dispose() {
+    _qCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Поиск по ID объявления и по админу, плюс период или конкретный день.
+  bool _match(Map<String, dynamic> e) {
+    final q = _query.trim().toLowerCase();
+    if (q.isNotEmpty) {
+      final fields = [e['listing_public_id'], e['no'], e['admin_name'], e['admin_public_id']];
+      if (!fields.any((f) => '${f ?? ''}'.toLowerCase().contains(q))) return false;
+    }
+    final at = DateTime.tryParse((e['created_at'] as String?) ?? '')?.toLocal();
+    final now = DateTime.now();
+    if (_day != null) {
+      final d = _day!;
+      return at != null && at.year == d.year && at.month == d.month && at.day == d.day;
+    }
+    if (_range == 1) {
+      return at != null && at.year == now.year && at.month == now.month && at.day == now.day;
+    }
+    if (_range == 2 || _range == 3) {
+      final days = _range == 2 ? 7 : 30;
+      return at != null && now.difference(at) <= Duration(days: days);
+    }
+    return true;
+  }
+
+  Future<void> _pickDay() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _day ?? DateTime.now(),
+      firstDate: DateTime(2024),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+    );
+    if (picked != null) setState(() => _day = picked);
+  }
+
+  Widget _filters() {
+    final chips = [tr('Все', 'Ҳама'), tr('Сегодня', 'Имрӯз'), tr('7 дней', '7 рӯз'), tr('30 дней', '30 рӯз')];
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _qCtrl,
+            onChanged: (v) => setState(() => _query = v),
+            decoration: InputDecoration(
+              hintText: tr('Поиск: ID объявления или админ', 'Ҷустуҷӯ: ID эълон ё админ'),
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() {
+                        _qCtrl.clear();
+                        _query = '';
+                      }),
+                    ),
+              isDense: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var i = 0; i < chips.length; i++)
+                ChoiceChip(
+                  label: Text(chips[i]),
+                  selected: _day == null && _range == i,
+                  onSelected: (_) => setState(() {
+                    _day = null;
+                    _range = i;
+                  }),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.event_outlined, size: 18),
+                label: Text(_day == null
+                    ? tr('Выбрать день', 'Интихоби рӯз')
+                    : '${two(_day!.day)}.${two(_day!.month)}.${_day!.year}'),
+                onPressed: _pickDay,
+              ),
+              if (_day != null)
+                ActionChip(
+                  avatar: const Icon(Icons.close_rounded, size: 18),
+                  label: Text(tr('Сбросить день', 'Рӯзро бекор кардан')),
+                  onPressed: () => setState(() => _day = null),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   /// Журнал с публичными ID объявлений.
   Future<List<Map<String, dynamic>>> _load() async {
@@ -168,7 +320,11 @@ class _AdminLogScreenState extends State<AdminLogScreen> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.title),title: Text(tr('Журнал действий', 'Журнали амалҳо'))),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
+      body: Column(
+        children: [
+          _filters(),
+          Expanded(
+            child: FutureBuilder<List<Map<String, dynamic>>>(
         future: _future,
         builder: (context, snap) {
           if (snap.connectionState != ConnectionState.done) {
@@ -177,12 +333,16 @@ class _AdminLogScreenState extends State<AdminLogScreen> {
           if (snap.hasError) {
             return Center(child: Text(tr('Не удалось загрузить журнал', 'Бор кардани журнал муяссар нашуд')));
           }
-          final items = snap.data ?? const [];
-          if (items.isEmpty) {
+          final all = snap.data ?? const [];
+          if (all.isEmpty) {
             return Center(child: Text(tr('Действий пока нет', 'Ҳоло амал нест'), style: TextStyle(color: AppColors.muted)));
           }
+          final items = all.where(_match).toList();
+          if (items.isEmpty) {
+            return Center(child: Text(tr('По фильтру ничего не найдено', 'Бо филтр чизе ёфт нашуд'), style: TextStyle(color: AppColors.muted)));
+          }
           return ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             itemCount: items.length,
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (_, i) {
@@ -223,6 +383,9 @@ class _AdminLogScreenState extends State<AdminLogScreen> {
             },
           );
         },
+            ),
+          ),
+        ],
       ),
     );
   }
