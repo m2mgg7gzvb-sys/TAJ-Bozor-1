@@ -32,9 +32,9 @@ class _GlassBackdrop extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.45),
+            color: Colors.white.withValues(alpha: 0.18),
             borderRadius: radius,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.55), width: 1),
           ),
         ),
       ),
