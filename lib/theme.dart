@@ -115,6 +115,31 @@ ThemeData buildAppTheme({bool dark = false}) {
       ),
     ),
     dividerTheme: DividerThemeData(color: line, space: 1),
+    // Окна в стиле Instagram: крупные скругления, заголовок по центру, без тени.
+    dialogTheme: DialogThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      alignment: Alignment.center,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titleTextStyle: TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w700),
+      contentTextStyle: TextStyle(color: ink, fontSize: 15, height: 1.35),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      textStyle: TextStyle(color: ink, fontSize: 15),
+    ),
     // Всплывающие уведомления в фирменном стиле: тёмно-зелёная плашка с золотой каймой.
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
