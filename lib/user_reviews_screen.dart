@@ -33,9 +33,11 @@ Future<void> openReviewListing(BuildContext context, String listingId) async {
 
 /// Экран отзывов о пользователе: сводка по звёздам, сортировка, тексты и кнопка «Написать отзыв».
 class UserReviewsScreen extends StatefulWidget {
-  const UserReviewsScreen({super.key, required this.userId});
+  const UserReviewsScreen({super.key, required this.userId, this.byAuthor = false});
 
+  /// Чей список: отзывы о пользователе (по умолчанию) или отзывы, которые он написал сам.
   final String userId;
+  final bool byAuthor;
 
   @override
   State<UserReviewsScreen> createState() => _UserReviewsScreenState();
@@ -45,6 +47,7 @@ class _Review {
   _Review({
     required this.id,
     required this.authorId,
+    required this.reviewedId,
     required this.rating,
     required this.body,
     required this.createdAt,
@@ -56,6 +59,7 @@ class _Review {
 
   final String id;
   final String authorId;
+  final String reviewedId;
   final int rating;
   final String? body;
   final DateTime createdAt;
@@ -79,13 +83,14 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
   Future<List<_Review>> _load() async {
     final rows = List<Map<String, dynamic>>.from(await _db
         .from('reviews')
-        .select('id, author_id, rating, body, created_at, listing_id, photos, reply, reply_at')
-        .eq('reviewed_id', widget.userId)
+        .select('id, author_id, reviewed_id, rating, body, created_at, listing_id, photos, reply, reply_at')
+        .eq(widget.byAuthor ? 'author_id' : 'reviewed_id', widget.userId)
         .order('created_at', ascending: false));
     final reviews = rows
         .map((r) => _Review(
               id: r['id'] as String,
               authorId: r['author_id'] as String,
+              reviewedId: r['reviewed_id'] as String,
               rating: (r['rating'] as num).toInt(),
               body: r['body'] as String?,
               createdAt: DateTime.parse(r['created_at'] as String).toLocal(),
@@ -104,17 +109,18 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
         if (r.listingId != null) r.listingTitle = titles[r.listingId];
       }
     }
-    final ids = reviews.map((r) => r.authorId).toSet().toList();
+    // В режиме «Мои отзывы» показываем, о ком отзыв, иначе — кто его написал.
+    final ids = reviews.map((r) => widget.byAuthor ? r.reviewedId : r.authorId).toSet().toList();
     if (ids.isNotEmpty) {
       final profs = List<Map<String, dynamic>>.from(
           await _db.from('profiles').select('id, name').inFilter('id', ids));
       final names = {for (final p in profs) p['id'] as String: (p['name'] as String?) ?? ''};
       for (final r in reviews) {
-        final n = names[r.authorId] ?? '';
+        final n = names[widget.byAuthor ? r.reviewedId : r.authorId] ?? '';
         r.authorName = n.trim().isEmpty ? tr('Пользователь', 'Корбар') : n.trim();
       }
     }
-    if (_me.isNotEmpty && _me == widget.userId && reviews.isNotEmpty) {
+    if (!widget.byAuthor && _me.isNotEmpty && _me == widget.userId && reviews.isNotEmpty) {
       final ap = List<Map<String, dynamic>>.from(await _db
           .from('review_appeals')
           .select('review_id, status')
@@ -304,8 +310,8 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canWrite = _me.isNotEmpty && _me != widget.userId;
-    final isOwner = _me.isNotEmpty && _me == widget.userId;
+    final canWrite = !widget.byAuthor && _me.isNotEmpty && _me != widget.userId;
+    final isOwner = !widget.byAuthor && _me.isNotEmpty && _me == widget.userId;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -313,7 +319,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        title: Text(tr('Отзывы', 'Бознигариҳо')),
+        title: Text(widget.byAuthor ? tr('Мои отзывы', 'Бознигариҳои ман') : tr('Отзывы', 'Бознигариҳо')),
         actions: [
           IconButton(
             tooltip: tr('О проверке отзывов', 'Дар бораи санҷиш'),
