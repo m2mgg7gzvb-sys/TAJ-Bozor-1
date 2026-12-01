@@ -62,9 +62,10 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   @override
   void initState() {
     super.initState();
-    // Панель открывается только после кода: спрашиваем, когда пользователь заходит на вкладку
+    // Код не запрашиваем сами при входе на вкладку: показываем экран «Панель защищена»,
+    // окно кода открывается только по кнопке «Ввести код». Если код уже введён в этом запуске — сразу открываем.
     tabIndex.addListener(_onTabChanged);
-    if (tabIndex.value == panelTabIndex) _tryUnlock();
+    if (tabIndex.value == panelTabIndex && adminPanelUnlocked) _activate();
   }
 
   @override
@@ -79,7 +80,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   }
 
   void _onTabChanged() {
-    if (tabIndex.value == panelTabIndex && !_active) _tryUnlock();
+    if (tabIndex.value == panelTabIndex && !_active && adminPanelUnlocked) _activate();
   }
 
   Future<void> _tryUnlock() async {
