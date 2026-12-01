@@ -68,21 +68,47 @@ class GlassWindow extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Container(
-            padding: padding,
             decoration: BoxDecoration(
               borderRadius: br,
               color: Colors.white.withValues(alpha: 0.10),
-              border: Border(
-                top: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1),
-                left: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1),
-                right: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1),
-                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1),
-              ),
             ),
-            child: child,
+            // Светлая рамка рисуется плавным градиентом по контуру, а не разными сторонами
+            // Border: на скруглённых концах стороны стыковались и давали белые пятна.
+            child: CustomPaint(
+              foregroundPainter: _GlassRimPainter(radius),
+              child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Рамка стекла: тонкая линия с плавным переходом от светлого сверху-слева к приглушённому снизу-справа.
+class _GlassRimPainter extends CustomPainter {
+  _GlassRimPainter(this.radius);
+
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      (Offset.zero & size).deflate(0.5),
+      Radius.circular(radius),
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0x80FFFFFF), Color(0x40FFFFFF)],
+      ).createShader(Offset.zero & size);
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlassRimPainter oldDelegate) => oldDelegate.radius != radius;
+}
 }
