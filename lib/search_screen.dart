@@ -90,6 +90,24 @@ class _NeonRimPainter extends CustomPainter {
       ],
     ).createShader(rect);
 
+    // На светлой теме контур чёткий: без широкого размытого ореола.
+    if (!darkMode.value) {
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = _neon.withValues(alpha: 0.55),
+      );
+      canvas.drawRRect(
+        rrect,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6
+          ..shader = shader,
+      );
+      return;
+    }
     // Постоянное слабое свечение по всему контуру: видно и в покое, до ввода текста.
     canvas.drawRRect(
       rrect,
