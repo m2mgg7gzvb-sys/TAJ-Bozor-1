@@ -17,6 +17,7 @@ import 'notifications_screen.dart';
 import 'support_tickets_screen.dart';
 import 'theme.dart';
 import 'user_profile_screen.dart';
+import 'glass_widgets.dart';
 
 /// Вкладка «Сообщения» для вошедшего: поддержка, уведомления и переписки.
 class MessagesTab extends StatefulWidget {
@@ -216,7 +217,7 @@ class _MessagesTabState extends State<MessagesTab> {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.title),
         ),
       ),
-      body: RefreshIndicator(
+      body: softTopFade(RefreshIndicator(
         onRefresh: () async {
           final f = _loadChats();
           setState(() => _chats = f);
@@ -301,7 +302,7 @@ class _MessagesTabState extends State<MessagesTab> {
             );
           },
         ),
-      ),
+      )),
     );
   }
 }

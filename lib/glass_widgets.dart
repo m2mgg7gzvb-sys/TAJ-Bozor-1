@@ -473,3 +473,17 @@ Future<T?> showGlassMenu<T>({
     ),
   );
 }
+
+/// Мягкое затухание у верхнего края списка: карточки под шапкой не обрываются жёсткой линией.
+Widget softTopFade(Widget child) {
+  return ShaderMask(
+    shaderCallback: (rect) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: const [Colors.transparent, Colors.black, Colors.black],
+      stops: [0, (28 / rect.height).clamp(0.0, 0.5), 1],
+    ).createShader(rect),
+    blendMode: BlendMode.dstIn,
+    child: child,
+  );
+}

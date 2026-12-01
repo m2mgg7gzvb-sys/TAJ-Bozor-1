@@ -514,10 +514,10 @@ class _MyListingsTabState extends State<MyListingsTab> {
             children: [
               tabs,
               Expanded(
-                child: ListView(
+                child: softTopFade(ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                   children: [for (final item in shown) _itemCard(item)],
-                ),
+                )),
               ),
             ],
           );
