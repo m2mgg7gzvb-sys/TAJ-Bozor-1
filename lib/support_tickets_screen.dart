@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'chat_screen.dart';
+import 'glass_widgets.dart';
 import 'notify_store.dart';
 import 'theme.dart';
 
@@ -175,13 +176,24 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
                   ),
                 if (hasNew) const SizedBox(width: 4),
                 if (_super)
-                  PopupMenuButton<String>(
-                    tooltip: 'Статус',
-                    onSelected: (s) => _setStatus(id, s),
-                    itemBuilder: (_) => [
-                      for (final e in _statusLabel.entries)
-                        PopupMenuItem(value: e.key, child: Text(e.value)),
-                    ],
+                  Builder(
+                    builder: (btnContext) => IconButton(
+                      tooltip: 'Статус',
+                      icon: const Icon(Icons.more_vert_rounded),
+                      onPressed: () async {
+                        final s = await showGlassMenu<String>(
+                          anchor: btnContext,
+                          items: (menuContext) => [
+                            for (final e in _statusLabel.entries)
+                              GlassMenuItem(
+                                text: e.value,
+                                onTap: () => Navigator.of(menuContext).pop(e.key),
+                              ),
+                          ],
+                        );
+                        if (s != null) _setStatus(id, s);
+                      },
+                    ),
                   ),
               ],
             ),
