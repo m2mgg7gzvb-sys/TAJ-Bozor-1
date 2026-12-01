@@ -9,7 +9,7 @@ import 'listings_screen.dart';
 import 'saved_searches_store.dart';
 import 'theme.dart';
 import 'frosted_glass.dart';
-import 'wave_background.dart';
+import 'chat_screen.dart';
 
 const _historyKey = 'search_history';
 
@@ -116,7 +116,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: WaveBackground(
+      body: ChatBackdrop(
         child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
