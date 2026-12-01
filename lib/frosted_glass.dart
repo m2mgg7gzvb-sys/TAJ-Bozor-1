@@ -63,7 +63,8 @@ class FrostedGlass extends StatelessWidget {
   }
 }
 
-/// Стекло-окно без размытия: почти прозрачное, светлый край и мягкая тень, как окно в iOS.
+/// Стекло-окно по образцу: полупрозрачная заливка 10%, размытие 20px, тонкий блик сверху и слева,
+/// мягкая тень снизу. Используется для всех окон и диалогов.
 class GlassWindow extends StatelessWidget {
   const GlassWindow({
     super.key,
@@ -83,35 +84,34 @@ class GlassWindow extends StatelessWidget {
     final br = BorderRadius.circular(radius);
     return Container(
       height: height,
-      padding: padding,
       decoration: BoxDecoration(
         borderRadius: br,
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF0B3B2E).withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 6)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x80000000),
+            blurRadius: 50,
+            spreadRadius: -12,
+            offset: Offset(0, 25),
+          ),
         ],
       ),
       child: ClipRRect(
         borderRadius: br,
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
-          child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: br,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: darkMode.value
-                ? [
-                    Colors.white.withValues(alpha: 0.12),
-                    Colors.white.withValues(alpha: 0.02),
-                  ]
-                : [
-                    Colors.white.withValues(alpha: 0.2),
-                    Colors.white.withValues(alpha: 0.03),
-                  ],
-          ),
-        ),
-        child: child,
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            padding: padding,
+            decoration: BoxDecoration(
+              borderRadius: br,
+              color: Colors.white.withValues(alpha: 0.10),
+              border: Border(
+                top: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1),
+                left: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1),
+                right: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1),
+                bottom: BorderSide(color: Colors.white.withValues(alpha: 0.25), width: 1),
+              ),
+            ),
+            child: child,
           ),
         ),
       ),
