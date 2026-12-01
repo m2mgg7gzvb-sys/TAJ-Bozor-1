@@ -704,7 +704,13 @@ class _CategoryChip extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            Image.asset(image!, width: 40, height: 40, fit: BoxFit.contain),
+                            Image.asset(
+                              image!,
+                              // Авто-фото крупнее: квадратная иконка с прозрачным фоном читается лучше
+                              width: image == 'assets/icons/auto.png' ? 54 : 40,
+                              height: image == 'assets/icons/auto.png' ? 54 : 40,
+                              fit: BoxFit.contain,
+                            ),
                           ],
                         ),
                       ),
