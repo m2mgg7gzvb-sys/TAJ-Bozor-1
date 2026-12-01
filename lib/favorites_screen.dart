@@ -214,21 +214,21 @@ height: 50,
           return const Center(child: Text('В избранном пока пусто'));
         }
         if (_compareMode) return _selectList(items);
-        return GridView.count(
+        return softTopFade(GridView.count(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
           crossAxisCount: 2,
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
           childAspectRatio: 0.66,
           children: [for (final item in items) _withNote(item)],
-        );
+        ));
       },
     );
   }
 
   /// Режим сравнения: список с выбором до трёх объявлений.
   Widget _selectList(List<Map<String, dynamic>> items) {
-    return ListView.separated(
+    return softTopFade(ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
       itemCount: items.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
@@ -266,7 +266,7 @@ height: 50,
           onTap: () => _togglePick(id),
         );
       },
-    );
+    ));
   }
 
   Widget _savedSearches() {
@@ -278,7 +278,7 @@ height: 50,
             child: Text('Звёздочкой в поиске можно сохранить запрос или фильтр'),
           );
         }
-        return ListView.separated(
+        return softTopFade(ListView.separated(
           padding: const EdgeInsets.only(bottom: 24),
           itemCount: searches.length,
           separatorBuilder: (_, __) => const Divider(height: 1, indent: 56),
@@ -306,7 +306,7 @@ height: 50,
               ),
             );
           },
-        );
+        ));
       },
     );
   }
