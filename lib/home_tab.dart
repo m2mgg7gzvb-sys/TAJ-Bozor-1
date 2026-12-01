@@ -550,7 +550,7 @@ class _SearchFieldState extends State<_SearchField> {
                       tr('Найти ${_words[_i]}', 'Ёфтани ${_tgWords[_i]}'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: AppColors.muted, fontSize: 16),
+                      style: TextStyle(color: Colors.white, fontSize: 16),
                     ),
                   ),
                 ),
