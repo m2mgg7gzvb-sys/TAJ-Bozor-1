@@ -528,8 +528,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF13C15A)),
+                      child: GreenButton(
                         onPressed: _showCallOptions,
                         child: Text(tr('Позвонить', 'Занг задан')),
                       ),

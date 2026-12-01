@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'lang_store.dart';
 import 'theme.dart';
+import 'green_button.dart';
 
 /// Обжалования отзывов для админов: одобрить (отзыв удаляется) или отклонить.
 class AdminAppealsScreen extends StatefulWidget {
@@ -172,7 +173,7 @@ class _AdminAppealsScreenState extends State<AdminAppealsScreen> {
                             ),
                             const Spacer(),
                             if (review != null)
-                              FilledButton(
+                              GreenButton(
                                 onPressed: () => _accept(a),
                                 child: Text(tr('Одобрить и удалить отзыв', 'Қабул ва нест кардани бознигарӣ')),
                               ),

@@ -83,7 +83,7 @@ class _PromoteSheetState extends State<_PromoteSheet> {
         content: Text('${topExtendLine(_topLeft, plan.days)}\n\n${tr('Списать', 'Пардохт')} ${plan.price} TJS'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Отмена', 'Бекор'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Оплатить', 'Пардохт'))),
+          GreenButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Оплатить', 'Пардохт'))),
         ],
       ),
     );
@@ -296,7 +296,7 @@ class _TopPickSheetState extends State<_TopPickSheet> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Отмена', 'Бекор'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Оплатить', 'Пардохт'))),
+          GreenButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Оплатить', 'Пардохт'))),
         ],
       ),
     );

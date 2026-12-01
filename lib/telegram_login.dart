@@ -9,6 +9,7 @@ import 'auth_intent.dart';
 import 'account_choice.dart';
 import 'frosted_glass.dart';
 import 'theme.dart';
+import 'green_button.dart';
 
 const _pendingTtl = Duration(minutes: 10);
 var _polling = false;
@@ -346,7 +347,7 @@ Future<void> _startMessengerLogin(
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton(
+                  child: GreenButton(
                     onPressed: () {
                       tapped = true;
                       _openMessenger(link, fallback);

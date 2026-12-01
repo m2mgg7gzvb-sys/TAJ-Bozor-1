@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'glass_widgets.dart';
 import 'lang_store.dart';
+import 'green_button.dart';
 
 /// Окно выбора способа звонка: через Интернет или обычный телефонный звонок.
 Future<void> showCallOptionsSheet(
@@ -38,11 +39,7 @@ Future<void> showCallOptionsSheet(
               },
             ),
             const SizedBox(height: 10),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF13C15A),
-                minimumSize: const Size.fromHeight(50),
-              ),
+            GreenButton.icon(
               icon: const Icon(Icons.phone_rounded),
               label: Text(tr('Прямой звонок', 'Занги мустақим')),
               onPressed: () {
