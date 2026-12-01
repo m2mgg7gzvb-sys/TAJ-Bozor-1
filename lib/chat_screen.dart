@@ -660,18 +660,12 @@ class _ChatScreenState extends State<ChatScreen> {
   bool get _hasChatMenu => !widget.joinMode && !widget.staffTicket && _conv?['kind'] != 'support';
 
   /// Строка меню с иконкой слева, как в образце.
-  PopupMenuItem<String> _menuItem(String value, IconData icon, String text, {Color? color}) {
-    final c = color ?? AppColors.ink;
-    return PopupMenuItem<String>(
-      value: value,
-      height: 48,
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: c),
-          const SizedBox(width: 12),
-          Expanded(child: Text(text, style: TextStyle(fontWeight: FontWeight.w500, color: c))),
-        ],
-      ),
+  Widget _menuItem(String value, IconData icon, String text, {Color? color}) {
+    return GlassMenuItem(
+      icon: icon,
+      text: text,
+      color: color,
+      onTap: () => Navigator.of(context).pop(value),
     );
   }
 
@@ -1373,44 +1367,25 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
             ),
           if (_hasChatMenu)
-            PopupMenuButton<String>(
-              tooltip: '',
-              color: Colors.white,
-              elevation: 10,
-              shadowColor: AppColors.primary.withValues(alpha: 0.55),
-              surfaceTintColor: Colors.transparent,
-              shape: const _ArrowMenuShape(),
-              constraints: const BoxConstraints(minWidth: 220, maxWidth: 250),
-              offset: const Offset(0, 8),
-              onSelected: (v) {
-                if (v == 'pin') {
-                  _togglePin();
-                } else if (v == 'mute') {
-                  _toggleMute();
-                } else if (v == 'block') {
-                  _toggleBlock();
-                } else if (v == 'complaint') {
-                  final id = _otherId;
-                  if (id != null) showUserComplaintDialog(context, id);
-                } else if (v == 'delete') {
-                  _deleteChat();
-                } else {
-                  _contactSupport();
-                }
-              },
-              itemBuilder: (menuContext) => [
+            Builder(
+              builder: (btnContext) => IconButton(
+                tooltip: '',
+                icon: const Icon(Icons.more_vert_rounded),
+                onPressed: () async {
+                  final v = await showGlassMenu<String>(
+                    anchor: btnContext,
+                    items: (menuContext) => [
                 if (_conv?['public_id'] != null)
-                  PopupMenuItem<String>(
-                    enabled: false,
-                    height: 48,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Row(
                       children: [
-                        Icon(Icons.tag_rounded, size: 20, color: AppColors.ink),
+                        Icon(Icons.tag_rounded, size: 20, color: Colors.white),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             '${_conv!['public_id']}',
-                            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
                           ),
                         ),
                         IconButton(
@@ -1443,23 +1418,41 @@ class _ChatScreenState extends State<ChatScreen> {
                     'block',
                     Icons.block_rounded,
                     _blocked ? tr('Разблокировать', 'Кушодан') : tr('Заблокировать', 'Бастан'),
-                    color: AppColors.ruby,
+                    color: const Color(0xFFFFA8A8),
                   ),
                 if (_otherId != null)
                   _menuItem(
                     'complaint',
                     Icons.flag_outlined,
                     tr('Пожаловаться', 'Шикоят кардан'),
-                    color: AppColors.ruby,
+                    color: const Color(0xFFFFA8A8),
                   ),
                 _menuItem('support', Icons.support_agent_rounded, tr('Поддержка', 'Дастгирӣ')),
                 _menuItem(
                   'delete',
                   Icons.delete_outline_rounded,
                   tr('Удалить чат', 'Гуфтугӯро нест кардан'),
-                  color: AppColors.ruby,
+                  color: const Color(0xFFFFA8A8),
                 ),
-              ],
+                    ],
+                  );
+                  if (v == null) return;
+                    if (v == 'pin') {
+                      _togglePin();
+                    } else if (v == 'mute') {
+                      _toggleMute();
+                    } else if (v == 'block') {
+                      _toggleBlock();
+                    } else if (v == 'complaint') {
+                      final id = _otherId;
+                      if (id != null) showUserComplaintDialog(context, id);
+                    } else if (v == 'delete') {
+                      _deleteChat();
+                    } else {
+                      _contactSupport();
+                    }
+                },
+              ),
             ),
         ],
       ),

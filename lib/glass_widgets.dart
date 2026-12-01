@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'frosted_glass.dart';
 import 'theme.dart';
 
 /// Мягкое зелёное свечение вокруг карточки объявления.
@@ -135,43 +136,37 @@ class GlassDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return Dialog(
       backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-      child: Container(
+      child: GlassWindow(
+        radius: 28,
         padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.97),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.28),
-              blurRadius: 28,
-              spreadRadius: -4,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.title),
-              ),
-              if (content != null) ...[const SizedBox(height: 14), content!],
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 12),
-                      Expanded(child: actions[i]),
-                    ],
-                  ],
+          child: DefaultTextStyle(
+            style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.35),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
+                if (content != null) ...[const SizedBox(height: 14), content!],
+                if (actions.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      for (var i = 0; i < actions.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 12),
+                        Expanded(child: actions[i]),
+                      ],
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -381,3 +376,87 @@ class _HeaderArtPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+
+/// Строка стеклянного меню: иконка (необязательно) и текст белым, нажатие вызывает [onTap].
+class GlassMenuItem extends StatelessWidget {
+  const GlassMenuItem({super.key, required this.text, required this.onTap, this.icon, this.color});
+
+  final String text;
+  final VoidCallback onTap;
+  final IconData? icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? Colors.white;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: SizedBox(
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                if (icon != null) ...[Icon(icon, size: 20, color: c), const SizedBox(width: 12)],
+                Expanded(
+                  child: Text(text, style: TextStyle(fontWeight: FontWeight.w500, color: c)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Стеклянное всплывающее меню у кнопки [anchor]: вместо белого PopupMenuButton.
+/// Возвращает значение, выбранное через Navigator.pop, или null, если меню закрыли.
+Future<T?> showGlassMenu<T>({
+  required BuildContext anchor,
+  required List<Widget> Function(BuildContext menuContext) items,
+  double width = 240,
+}) {
+  final box = anchor.findRenderObject() as RenderBox;
+  final origin = box.localToGlobal(Offset.zero);
+  final screen = MediaQuery.sizeOf(anchor);
+  final top = origin.dy + box.size.height + 6;
+  final rawRight = screen.width - (origin.dx + box.size.width);
+  final right = rawRight < 8 ? 8.0 : rawRight;
+  return showGeneralDialog<T>(
+    context: anchor,
+    barrierDismissible: true,
+    barrierLabel: 'Закрыть меню',
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (menuContext, _, __) => Stack(
+      children: [
+        Positioned(
+          top: top,
+          right: right,
+          width: width,
+          child: GlassWindow(
+            radius: 20,
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: items(menuContext),
+            ),
+          ),
+        ),
+      ],
+    ),
+    transitionBuilder: (ctx, anim, _, child) => FadeTransition(
+      opacity: anim,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.95, end: 1).animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
+        alignment: Alignment.topRight,
+        child: child,
+      ),
+    ),
+  );
+}

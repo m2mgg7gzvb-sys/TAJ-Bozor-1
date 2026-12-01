@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'frosted_glass.dart';
 import 'theme.dart';
 
-/// Окно в стиле Instagram: заголовок и текст по центру, кнопки в столбик на всю ширину
-/// с тонкими разделителями. Параметры те же, что у AlertDialog, поэтому замена простая.
+/// Стеклянное окно: заголовок и текст по центру; кнопки в ряд: отмена слева (только рамка), действие справа. Параметры те же, что у AlertDialog, поэтому замена простая.
 class IgAlertDialog extends StatelessWidget {
   const IgAlertDialog({super.key, this.title, this.content, this.actions});
 
@@ -48,29 +47,46 @@ class IgAlertDialog extends StatelessWidget {
                 child: content!,
               ),
             ),
-          for (var i = 0; i < acts.length; i++) ...[
-            // Кнопки по центру, вдвое уже окна, высотой 28, со скруглением; текст белый
-            Center(
-              child: FractionallySizedBox(
-                widthFactor: 0.4,
-                child: SizedBox(
-                  height: 28,
-                  child: TextButtonTheme(
-                    data: TextButtonThemeData(
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 28),
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                    child: acts[i],
-                  ),
-                ),
+          if (acts.length == 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: TextButtonTheme(
+                data: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Colors.white)),
+                child: acts[0],
               ),
             ),
-          ],
+          if (acts.length > 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  // Первая кнопка (отмена): только рамка, без заливки
+                  for (var i = 0; i < acts.length - 1; i++) ...[
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: TextButtonTheme(
+                          data: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Colors.white)),
+                          child: acts[i],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  // Последняя кнопка (основное действие) справа, стандартного размера
+                  Expanded(
+                    child: TextButtonTheme(
+                      data: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Colors.white)),
+                      child: acts.last,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           SizedBox(height: acts.isEmpty ? 8 : 16),
         ],
         ),
