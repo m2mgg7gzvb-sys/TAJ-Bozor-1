@@ -251,7 +251,7 @@ class _WalletSheetState extends State<_WalletSheet> {
                           ),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.surface,
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(color: AppColors.line),
                           ),
@@ -547,7 +547,7 @@ class _MethodTile extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 11,
-                  color: last4 != null ? AppColors.ink : AppColors.muted,
+                  color: const Color(0xFF0B1F1A),
                 ),
               ),
             ],
