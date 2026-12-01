@@ -363,9 +363,12 @@ class _HomeTabState extends State<HomeTab> {
                 InkWell(
                   onTap: () => tabIndex.value = 2,
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Row(
-                      children: [
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
                         Text(
                           tr('Поднимите объявление в топ', 'Эълонро дар боло баланд кунед'),
                           style: TextStyle(
@@ -379,6 +382,7 @@ class _HomeTabState extends State<HomeTab> {
                         const SizedBox(width: 4),
                         _TopBadge(onTap: _openTopSheet),
                       ],
+                    ),
                     ),
                   ),
                 ),
