@@ -228,7 +228,7 @@ class _MessagesTabState extends State<MessagesTab> {
             final chats = snap.data ?? const <Map<String, dynamic>>[];
             return ListView(
               // Низ отступаем под плавающую нижнюю панель, чтобы последний чат не перекрывался.
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 120 + MediaQuery.paddingOf(context).bottom),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
               children: [
                 // Закреплённые разделы сверху
                 if (!_staff) ...[
