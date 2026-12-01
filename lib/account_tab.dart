@@ -181,17 +181,6 @@ class _ProfilePageState extends State<_ProfilePage> {
                   email: widget.user.email,
                   onEdit: isGuest ? null : () => _edit(d),
                 ),
-                const SizedBox(height: 14),
-                ValueListenableBuilder<Set<String>>(
-                  valueListenable: FavoritesStore.ids,
-                  builder: (_, favIds, __) => Row(
-                    children: [
-                      Expanded(child: _Stat(value: '${d.listingsCount}', label: tr('Объявления', 'Эълонҳо'))),
-                      const SizedBox(width: 10),
-                      Expanded(child: _Stat(value: '${favIds.length}', label: tr('Избранное', 'Интихобшуда'))),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: 12),
                 if (!isGuest) ...[
                   InkWell(
