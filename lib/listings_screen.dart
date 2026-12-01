@@ -903,18 +903,18 @@ class _ListingsScreenState extends State<ListingsScreen> {
     final name = s['name_ru'] as String;
     final selected = _subcatId == id;
     final img = _subcatImage(name);
-    final iconSize = 40.0;
+    final iconSize = 52.0;
     // Стиль как у плиток категорий на главном экране: стеклянная карточка, свечение и иконка справа внизу.
     final icon = img != null
         ? SizedBox(
-            width: 58,
-            height: 44,
+            width: 70,
+            height: 56,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 Container(
-                  width: 58,
-                  height: 58,
+                  width: 70,
+                  height: 70,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
