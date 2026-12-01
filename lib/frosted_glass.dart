@@ -52,37 +52,67 @@ class GlassWindow extends StatelessWidget {
     final br = BorderRadius.circular(radius);
     return Container(
       height: height,
-      decoration: BoxDecoration(
-        borderRadius: br,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x80000000),
-            blurRadius: 50,
-            spreadRadius: -12,
-            offset: Offset(0, 25),
+      child: Stack(
+        children: [
+          // Тень рисуется только снаружи окна: иначе она просвечивала сквозь
+          // полупрозрачную заливку и давала мутное серое облако внутри.
+          Positioned.fill(
+            child: ClipPath(
+              clipper: _OutsideRRectClipper(radius),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: br,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x80000000),
+                      blurRadius: 50,
+                      spreadRadius: -12,
+                      offset: Offset(0, 25),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          ClipRRect(
+            borderRadius: br,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: br,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+                // Светлая рамка рисуется плавным градиентом по контуру, а не разными сторонами
+                // Border: на скруглённых концах стороны стыковались и давали белые пятна.
+                child: CustomPaint(
+                  foregroundPainter: _GlassRimPainter(radius),
+                  child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+                ),
+              ),
+            ),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: br,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: br,
-              color: Colors.white.withValues(alpha: 0.10),
-            ),
-            // Светлая рамка рисуется плавным градиентом по контуру, а не разными сторонами
-            // Border: на скруглённых концах стороны стыковались и давали белые пятна.
-            child: CustomPaint(
-              foregroundPainter: _GlassRimPainter(radius),
-              child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
-            ),
-          ),
-        ),
-      ),
     );
   }
+}
+
+/// Обрезка по области вне скруглённого прямоугольника (для тени окна).
+class _OutsideRRectClipper extends CustomClipper<Path> {
+  _OutsideRRectClipper(this.radius);
+
+  final double radius;
+
+  @override
+  Path getClip(Size size) {
+    final full = Path()..addRect(Offset.zero & size);
+    final inner = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
+    return Path.combine(PathOperation.difference, full, inner);
+  }
+
+  @override
+  bool shouldReclip(_OutsideRRectClipper oldClipper) => oldClipper.radius != radius;
 }
 
 /// Рамка стекла: тонкая линия с плавным переходом от светлого сверху-слева к приглушённому снизу-справа.
