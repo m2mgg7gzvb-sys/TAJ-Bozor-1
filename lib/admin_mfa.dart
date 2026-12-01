@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'lang_store.dart';
 import 'theme.dart';
+import 'green_button.dart';
 
 /// Открывает админский экран только после второго фактора (код из приложения-аутентификатора).
 Future<void> openAdminScreen(BuildContext context, Widget screen) async {
@@ -131,7 +132,7 @@ class _VerifyScreenState extends State<_VerifyScreen> {
                 child: Text(_error!, style: const TextStyle(color: Colors.red)),
               ),
             const SizedBox(height: 16),
-            FilledButton(
+            GreenButton(
               onPressed: _busy ? null : _submit,
               child: _busy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -243,7 +244,7 @@ class _EnrollScreenState extends State<_EnrollScreen> {
               child: Text(_error!, style: const TextStyle(color: Colors.red)),
             ),
           const SizedBox(height: 16),
-          FilledButton(
+          GreenButton(
             onPressed: (_factorId == null || _busy) ? null : _confirm,
             child: _busy
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))

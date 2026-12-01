@@ -17,6 +17,7 @@ import 'moderation_screen.dart';
 import 'support_tickets_screen.dart';
 import 'theme.dart';
 import 'user_complaints.dart';
+import 'green_button.dart';
 
 const _kBlue = Color(0xFF2F80ED);
 const _kPurple = Color(0xFF8E5CF6);
@@ -269,7 +270,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
               style: TextStyle(color: AppColors.muted),
             ),
             const SizedBox(height: 20),
-            FilledButton(
+            GreenButton(
               onPressed: _tryUnlock,
               child: Text(tr('Ввести код', 'Рамзро ворид кунед')),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
+import 'green_button.dart';
 
 /// Баланс в TJS и пополнение. Онлайн-оплата пока не подключена: кнопка создаёт заявку,
 /// деньги появятся после подтверждения оплаты.
@@ -358,7 +359,7 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 16),
-            const FilledButton(
+            const GreenButton(
               onPressed: null,
               child: Text('Привязать карту'),
             ),

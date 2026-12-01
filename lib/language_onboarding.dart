@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'lang_store.dart';
 import 'theme.dart';
+import 'green_button.dart';
 
 const _kOnboardKey = 'lang_onboarded';
 bool _onboardingShown = false;
@@ -99,7 +100,7 @@ class _LanguageDialogState extends State<_LanguageDialog> {
           ],
         ),
         actions: [
-          FilledButton(
+          GreenButton(
             onPressed: _choice == null ? null : _confirm,
             child: Text(tr('Продолжить', 'Идома додан')),
           ),

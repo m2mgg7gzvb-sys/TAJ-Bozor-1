@@ -199,7 +199,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   content: Text(tr('Все активные объявления этого пользователя станут скрытыми.', 'Ҳамаи эълонҳои фаъоли ин корбар пинҳон мешаванд.')),
                   actions: [
                     TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Отмена', 'Бекор кардан'))),
-                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Скрыть', 'Пинҳон кардан'))),
+                    GreenButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Скрыть', 'Пинҳон кардан'))),
                   ],
                 ),
               );
