@@ -30,6 +30,9 @@ const _methods = [
 const _green = Color(0xFF22C55E);
 
 /// Сумма с пробелами между разрядами и копейками: 1250 → «1 250.00».
+/// Сумма с пробелами между разрядами (для других экранов).
+String formatWalletMoney(int v) => _money(v);
+
 String _money(int v) {
   final digits = v.abs().toString();
   final buf = StringBuffer();

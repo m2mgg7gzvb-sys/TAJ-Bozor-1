@@ -221,7 +221,9 @@ class _ProfilePageState extends State<_ProfilePage> {
                   const _GuestBanner(),
                   const SizedBox(height: 16),
                 ],
-                _WalletCard(onTap: () => showWalletSheet(context)),
+                _WalletCard(onTap: () async {
+                  await showWalletSheet(context);
+                }),
                 const SizedBox(height: 12),
                 _MenuCard(
                   children: [
@@ -777,43 +779,125 @@ class _RegisterPageState extends State<_RegisterPage> {
   Widget build(BuildContext context) => const AuthScreen();
 }
 
-/// Заметная карточка «Баланс и пополнение» над меню.
-class _WalletCard extends StatelessWidget {
+/// Карточка «Баланс и пополнение»: зелёное стекло, сумма, кнопка перехода.
+class _WalletCard extends StatefulWidget {
   const _WalletCard({required this.onTap});
 
-  final VoidCallback onTap;
+  final Future<void> Function() onTap;
+
+  @override
+  State<_WalletCard> createState() => _WalletCardState();
+}
+
+class _WalletCardState extends State<_WalletCard> {
+  int? _balance;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final b = await Supabase.instance.client.rpc('get_balance') as int? ?? 0;
+      if (mounted) setState(() => _balance = b);
+    } catch (_) {}
+  }
+
+  Future<void> _open() async {
+    await widget.onTap();
+    if (mounted) _load();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final balanceText = _balance == null ? '…' : '${formatWalletMoney(_balance!)} TJS';
     return Material(
-      color: AppColors.primary,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(26),
       child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
+        borderRadius: BorderRadius.circular(26),
+        onTap: _open,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF1FB08A), Color(0xFF0A5C4B), Color(0xFF0E7C66)],
+            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+            boxShadow: [
+              BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10)),
+            ],
+          ),
           child: Row(
             children: [
-              const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 30),
-              const SizedBox(width: 14),
+              // Иконка в стеклянном квадрате
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Colors.white.withValues(alpha: 0.28), Colors.white.withValues(alpha: 0.06)],
+                  ),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                ),
+                child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF8BF5D2), size: 28),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       tr('Баланс и пополнение', 'Баланс ва пуркунӣ'),
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17),
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      tr('Пополнить и поднять объявление в TOP', 'Пуркунӣ ва боло бурдани эълон ба TOP'),
-                      style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        balanceText,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 24),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+              Container(width: 1, height: 40, color: Colors.white.withValues(alpha: 0.3)),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 92,
+                child: Text(
+                  tr('Пополнить и поднять в TOP', 'Пуркунӣ ва боло бурдан ба TOP'),
+                  maxLines: 2,
+                  style: const TextStyle(color: Color(0xFFBFEFE0), fontSize: 12, height: 1.25),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Круглая стеклянная кнопка
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Colors.white.withValues(alpha: 0.25), Colors.white.withValues(alpha: 0.05)],
+                  ),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                ),
+                child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 22),
+              ),
             ],
           ),
         ),
