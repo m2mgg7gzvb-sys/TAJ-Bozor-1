@@ -31,7 +31,7 @@ class IgAlertDialog extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
               child: DefaultTextStyle(
                 style: TextStyle(
-                  color: AppColors.deep,
+                  color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -43,14 +43,31 @@ class IgAlertDialog extends StatelessWidget {
             Padding(
               padding: EdgeInsets.fromLTRB(24, title != null ? 4 : 24, 24, 20),
               child: DefaultTextStyle(
-                style: TextStyle(color: AppColors.deep, fontSize: 15, height: 1.35),
+                style: TextStyle(color: Colors.white, fontSize: 15, height: 1.35),
                 textAlign: TextAlign.center,
                 child: content!,
               ),
             ),
           for (var i = 0; i < acts.length; i++) ...[
-            Divider(height: 1, thickness: 1, color: AppColors.line),
-            SizedBox(width: double.infinity, child: acts[i]),
+            Divider(height: 1, thickness: 1, color: Colors.white.withValues(alpha: 0.25)),
+            // Кнопки по центру, вдвое уже окна, со скруглением; текст белый
+            Center(
+              child: FractionallySizedBox(
+                widthFactor: 0.5,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: TextButtonTheme(
+                    data: TextButtonThemeData(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                    child: acts[i],
+                  ),
+                ),
+              ),
+            ),
           ],
           if (acts.isEmpty) const SizedBox(height: 8),
         ],
