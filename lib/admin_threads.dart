@@ -283,13 +283,18 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
                 ),
               ),
               if (listing != null)
-                Container(
-                  color: AppColors.surface,
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-                  child: Wrap(spacing: 8, runSpacing: 8, children: [
-                    OutlinedButton(onPressed: _editListing, child: Text(tr('Изменить', 'Таҳрир'))),
-                    ..._actionButtons(status),
-                  ]),
+                // Без фона, одинаковые отступы со всех сторон, кнопки по центру
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      OutlinedButton(onPressed: _editListing, child: Text(tr('Изменить', 'Таҳрир'))),
+                      ..._actionButtons(status),
+                    ],
+                  ),
                 ),
               Container(
                 color: AppColors.surface,
