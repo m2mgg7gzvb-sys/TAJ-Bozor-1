@@ -52,7 +52,7 @@ class IgAlertDialog extends StatelessWidget {
             // Кнопки по центру, вдвое уже окна, высотой 28, со скруглением; текст белый
             Center(
               child: FractionallySizedBox(
-                widthFactor: 0.5,
+                widthFactor: 0.4,
                 child: SizedBox(
                   height: 28,
                   child: TextButtonTheme(
@@ -71,7 +71,7 @@ class IgAlertDialog extends StatelessWidget {
               ),
             ),
           ],
-          if (acts.isEmpty) const SizedBox(height: 8),
+          SizedBox(height: acts.isEmpty ? 8 : 16),
         ],
         ),
       ),
