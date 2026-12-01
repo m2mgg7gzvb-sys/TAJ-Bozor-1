@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -30,16 +29,7 @@ class _GlassBackdrop extends StatefulWidget {
   State<_GlassBackdrop> createState() => _GlassBackdropState();
 }
 
-class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProviderStateMixin {
-  late final AnimationController _rim =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))..repeat();
-
-  @override
-  void dispose() {
-    _rim.dispose();
-    super.dispose();
-  }
-
+class _GlassBackdropState extends State<_GlassBackdrop> {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(28);
@@ -48,18 +38,14 @@ class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProvide
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
         child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.03)],
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0x29FFFFFF), Color(0x08FFFFFF)],
+            ),
           ),
-        ),
-        child: AnimatedBuilder(
-          animation: _rim,
-          builder: (_, __) => CustomPaint(painter: _NeonRimPainter(_rim.value)),
-        ),
         ),
       ),
     );
@@ -68,36 +54,6 @@ class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProvide
 
 /// Неоновый свет по внутреннему краю капсулы: широкое мягкое свечение и яркая тонкая линия,
 /// которые плавно переливаются по контуру.
-/// Мягкое зелёное свечение внутри капсулы поиска: без рамки, пятно плавно скользит слева направо.
-class _NeonRimPainter extends CustomPainter {
-  _NeonRimPainter(this.t);
-
-  final double t;
-
-  static const _neon = Color(0xFF39836F);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(28));
-    canvas.save();
-    canvas.clipRRect(rrect);
-    // Центр свечения ходит по капсуле туда-обратно.
-    final ax = math.sin(2 * math.pi * t) * 0.8;
-    final paint = Paint()
-      ..shader = RadialGradient(
-        center: Alignment(ax, 0),
-        radius: 1.6,
-        colors: [_neon.withValues(alpha: 0.42), _neon.withValues(alpha: 0)],
-      ).createShader(rect);
-    canvas.drawRect(rect, paint);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _NeonRimPainter old) => old.t != t;
-}
-
 class _SearchScreenState extends State<SearchScreen> {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
@@ -192,12 +148,6 @@ class _SearchScreenState extends State<SearchScreen> {
                           style: TextStyle(
                             color: AppColors.ink,
                             fontSize: 16,
-                            // Неоновый ореол вокруг букв: близкий яркий слой и широкий мягкий
-            // Насыщенный изумрудный: мятный на светлом фоне почти не виден
-            shadows: [
-              Shadow(color: Color(0xCC39836F), blurRadius: 6),
-              Shadow(color: Color(0x8839836F), blurRadius: 16),
-            ],
                           ),
                           decoration: InputDecoration(
                             hintText: 'Поиск по объявлениям',
