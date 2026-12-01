@@ -7,7 +7,7 @@ import 'theme.dart';
 /// Общая сила размытия для всего стекла: 20% от прежней (было 26).
 const double kGlassBlur = 5;
 
-/// Стекло как на iPhone: размытие того, что под ним, полупрозрачный белый и тонкий светлый край.
+/// Стекло нижнего меню: тот же стиль, что и у окон (по образцу).
 class FrostedGlass extends StatelessWidget {
   const FrostedGlass({
     super.key,
@@ -23,44 +23,12 @@ class FrostedGlass extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   @override
-  Widget build(BuildContext context) {
-    final br = BorderRadius.circular(radius);
-    return Container(
-      height: height,
-      decoration: BoxDecoration(
-        borderRadius: br,
-        boxShadow: [
-          BoxShadow(color: const Color(0xFF0B3B2E).withValues(alpha: 0.14), blurRadius: 18, offset: const Offset(0, 6)),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: br,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: br,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: darkMode.value
-                    ? [
-                        AppColors.surface.withValues(alpha: 0.32),
-                        AppColors.surface.withValues(alpha: 0.14),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.42),
-                        Colors.white.withValues(alpha: 0.18),
-                      ],
-              ),
-            ),
-            child: child,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => GlassWindow(
+        radius: radius,
+        height: height,
+        padding: padding,
+        child: child,
+      );
 }
 
 /// Стекло-окно по образцу: полупрозрачная заливка 10%, размытие 20px, тонкий блик сверху и слева,
