@@ -215,7 +215,7 @@ height: 50,
         }
         if (_compareMode) return _selectList(items);
         return GridView.count(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
           crossAxisCount: 2,
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
@@ -229,7 +229,7 @@ height: 50,
   /// Режим сравнения: список с выбором до трёх объявлений.
   Widget _selectList(List<Map<String, dynamic>> items) {
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
       itemCount: items.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, i) {
