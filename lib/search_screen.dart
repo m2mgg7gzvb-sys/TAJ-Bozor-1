@@ -41,11 +41,13 @@ class _GlassBackdropState extends State<_GlassBackdrop> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: radius,
+            // Светлое стекло с заметной тонкой рамкой: видно и на светлом фоне
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0x29FFFFFF), Color(0x08FFFFFF)],
+              colors: [Color(0x80FFFFFF), Color(0x40FFFFFF)],
             ),
+            border: Border.all(color: const Color(0x8839836F), width: 1.2),
           ),
         ),
       ),
