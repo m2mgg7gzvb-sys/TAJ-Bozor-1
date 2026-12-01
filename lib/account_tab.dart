@@ -138,6 +138,23 @@ class _ProfilePageState extends State<_ProfilePage> {
           tr('Профиль', 'Профил'),
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.title),
         ),
+        // Выбор языка в шапке, а не отдельной строкой: экономит место сверху
+        actions: [
+          ValueListenableBuilder<bool>(
+            valueListenable: tajikLang,
+            builder: (_, tg, __) => Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                onPressed: () => showLanguagePicker(context),
+                child: Text(tg ? '🌍 Русский' : '🌍 Тоҷикӣ'),
+              ),
+            ),
+          ),
+        ],
       ),
       body: FutureBuilder<_ProfileData>(
         future: _data,
@@ -152,19 +169,8 @@ class _ProfilePageState extends State<_ProfilePage> {
             },
             child: ListView(
               // Нижний отступ с запасом, чтобы кнопка «Выйти» не уходила под плавающую нижнюю панель
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
               children: [
-                ValueListenableBuilder<bool>(
-                  valueListenable: tajikLang,
-                  builder: (_, tg, __) => Align(
-                    alignment: Alignment.centerRight,
-                    child: OutlinedButton(
-                      onPressed: () => showLanguagePicker(context),
-                      child: Text(tg ? '🌍 Русский' : '🌍 Тоҷикӣ'),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
                 _ProfileHeader(
                   name: name,
                   isAdmin: d.isAdmin,
