@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'frosted_glass.dart';
 import 'theme.dart';
 
 /// Окно в стиле Instagram: заголовок и текст по центру, кнопки в столбик на всю ширину
@@ -15,12 +16,13 @@ class IgAlertDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final acts = actions ?? const <Widget>[];
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      child: Column(
+      child: GlassWindow(
+        radius: 28,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -52,6 +54,7 @@ class IgAlertDialog extends StatelessWidget {
           ],
           if (acts.isEmpty) const SizedBox(height: 8),
         ],
+        ),
       ),
     );
   }
