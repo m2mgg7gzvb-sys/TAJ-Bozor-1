@@ -49,17 +49,19 @@ class IgAlertDialog extends StatelessWidget {
               ),
             ),
           for (var i = 0; i < acts.length; i++) ...[
-            Divider(height: 1, thickness: 1, color: Colors.white.withValues(alpha: 0.25)),
-            // Кнопки по центру, вдвое уже окна, со скруглением; текст белый
+            // Кнопки по центру, вдвое уже окна, высотой 28, со скруглением; текст белый
             Center(
               child: FractionallySizedBox(
                 widthFactor: 0.5,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                child: SizedBox(
+                  height: 28,
                   child: TextButtonTheme(
                     data: TextButtonThemeData(
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 28),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
