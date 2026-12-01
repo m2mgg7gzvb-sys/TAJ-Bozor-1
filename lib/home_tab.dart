@@ -722,7 +722,8 @@ class _HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget Function(double t) builder;
 
   static const double _min = 72;
-  static const double _max = 200;
+  // Шапка ужата: баннер занимает ~131 пункт, лишнего пространства над категориями нет
+  static const double _max = 152;
 
   @override
   double get minExtent => _min;
