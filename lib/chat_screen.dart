@@ -127,8 +127,8 @@ class _ArrowMenuShape extends ShapeBorder {
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
 }
 
-class _ChatBackdrop extends StatelessWidget {
-  const _ChatBackdrop({required this.child});
+class ChatBackdrop extends StatelessWidget {
+  const ChatBackdrop({required this.child});
 
   final Widget child;
 
@@ -1228,7 +1228,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return _ChatBackdrop(
+    return ChatBackdrop(
       child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
