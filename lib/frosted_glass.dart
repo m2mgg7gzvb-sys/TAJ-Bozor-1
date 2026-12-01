@@ -111,4 +111,3 @@ class _GlassRimPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _GlassRimPainter oldDelegate) => oldDelegate.radius != radius;
 }
-}
