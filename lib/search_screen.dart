@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -67,6 +68,7 @@ class _GlassBackdropState extends State<_GlassBackdrop> with SingleTickerProvide
 
 /// Неоновый свет по внутреннему краю капсулы: широкое мягкое свечение и яркая тонкая линия,
 /// которые плавно переливаются по контуру.
+/// Мягкое зелёное свечение внутри капсулы поиска: без рамки, пятно плавно скользит слева направо.
 class _NeonRimPainter extends CustomPainter {
   _NeonRimPainter(this.t);
 
@@ -77,68 +79,19 @@ class _NeonRimPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect.deflate(1.5), const Radius.circular(28));
-    // Точка, где сейчас самый яркий свет, плавно едет по кругу капсулы.
-    final dx = -1.0 + 2 * t;
-    final shader = LinearGradient(
-      begin: Alignment(dx - 1, 0),
-      end: Alignment(dx + 1, 0),
-      colors: [
-        _neon.withValues(alpha: 0),
-        _neon.withValues(alpha: 0.75),
-        _neon.withValues(alpha: 0),
-      ],
-    ).createShader(rect);
-
-    // На светлой теме контур чёткий: без широкого размытого ореола.
-    if (!darkMode.value) {
-      canvas.drawRRect(
-        rrect,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2
-          ..color = _neon.withValues(alpha: 0.55),
-      );
-      canvas.drawRRect(
-        rrect,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..shader = shader,
-      );
-      return;
-    }
-    // Постоянное слабое свечение по всему контуру: видно и в покое, до ввода текста.
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..color = _neon.withValues(alpha: 0.18),
-    );
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = _neon.withValues(alpha: 0.4),
-    );
-    // Движущийся яркий свет поверх постоянного.
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 8
-        ..shader = shader
-        ..color = Colors.white.withValues(alpha: 0.35),
-    );
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..shader = shader,
-    );
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(28));
+    canvas.save();
+    canvas.clipRRect(rrect);
+    // Центр свечения ходит по капсуле туда-обратно.
+    final ax = math.sin(2 * math.pi * t) * 0.8;
+    final paint = Paint()
+      ..shader = RadialGradient(
+        center: Alignment(ax, 0),
+        radius: 1.6,
+        colors: [_neon.withValues(alpha: 0.42), _neon.withValues(alpha: 0)],
+      ).createShader(rect);
+    canvas.drawRect(rect, paint);
+    canvas.restore();
   }
 
   @override
