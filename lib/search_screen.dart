@@ -9,6 +9,7 @@ import 'listings_screen.dart';
 import 'saved_searches_store.dart';
 import 'theme.dart';
 import 'frosted_glass.dart';
+import 'wave_background.dart';
 
 const _historyKey = 'search_history';
 
@@ -115,8 +116,8 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
+      body: WaveBackground(
+        child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -238,6 +239,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
