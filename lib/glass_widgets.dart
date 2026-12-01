@@ -441,10 +441,16 @@ Future<T?> showGlassMenu<T>({
           child: GlassWindow(
             radius: 20,
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: items(menuContext),
+            child: Material(
+              color: Colors.transparent,
+              child: DefaultTextStyle(
+                style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.3),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: items(menuContext),
+                ),
+              ),
             ),
           ),
         ),
