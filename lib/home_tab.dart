@@ -292,6 +292,8 @@ class _HomeTabState extends State<HomeTab> {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
+      // Без обрезки: тень стеклянных плиток не режется жёсткой полосой снизу
+      clipBehavior: Clip.none,
       padding: const EdgeInsets.symmetric(horizontal: 11),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
