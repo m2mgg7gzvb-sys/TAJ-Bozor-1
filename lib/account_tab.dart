@@ -156,7 +156,16 @@ class _ProfilePageState extends State<_ProfilePage> {
           ),
         ],
       ),
-      body: FutureBuilder<_ProfileData>(
+      body: ShaderMask(
+        // Мягкое затухание у верхнего края: карточки под шапкой не обрываются жёсткой линией
+        shaderCallback: (rect) => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Colors.transparent, Colors.black, Colors.black],
+          stops: [0, (28 / rect.height).clamp(0.0, 0.5), 1],
+        ).createShader(rect),
+        blendMode: BlendMode.dstIn,
+        child: FutureBuilder<_ProfileData>(
         future: _data,
         builder: (context, snap) {
           final d = snap.data ?? _ProfileData.empty;
@@ -358,6 +367,7 @@ class _ProfilePageState extends State<_ProfilePage> {
           );
         },
       ),
+      )
     );
   }
 }
