@@ -386,6 +386,7 @@ class _HomeTabState extends State<HomeTab> {
                     ),
                   ),
                 ),
+                          const SizedBox(height: 10),
                         ],
                       ),
                     ),
@@ -735,7 +736,7 @@ class _HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   static const double _min = 72;
   // Шапка ужата: баннер занимает ~131 пункт, лишнего пространства над категориями нет
-  static const double _max = 152;
+  static const double _max = 164;
 
   @override
   double get minExtent => _min;
