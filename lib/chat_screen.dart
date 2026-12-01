@@ -145,7 +145,8 @@ class _ChatBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = AppColors.primary.withValues(alpha: 0.055);
+    final dark = darkMode.value;
+    final tint = dark ? Colors.white.withValues(alpha: 0.05) : AppColors.primary.withValues(alpha: 0.055);
     // Редкая сетка иконок: мягкие, почти незаметные, как в образце.
     final doodles = <Widget>[];
     for (var r = 0; r < 6; r++) {
@@ -173,7 +174,9 @@ class _ChatBackdrop extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFE3F7EF), Color(0xFFEFFAF6), Color(0xFFE6F6F0)],
+                colors: dark
+                    ? const [Color(0xFF0C1513), Color(0xFF10201B), Color(0xFF0C1513)]
+                    : const [Color(0xFFE3F7EF), Color(0xFFEFFAF6), Color(0xFFE6F6F0)],
               ),
             ),
           ),
@@ -182,17 +185,17 @@ class _ChatBackdrop extends StatelessWidget {
         Positioned(
           left: -120,
           top: -140,
-          child: _blob(const Color(0xFF7FE0C0), 360),
+          child: _blob(dark ? const Color(0xFF0E5A4B) : const Color(0xFF7FE0C0), 360),
         ),
         Positioned(
           right: -150,
           top: -110,
-          child: _blob(const Color(0xFF9FD8F0), 340),
+          child: _blob(dark ? const Color(0xFF1B3E56) : const Color(0xFF9FD8F0), 340),
         ),
         Positioned(
           left: 60,
           top: -40,
-          child: _blob(const Color(0xFFBDF0DC), 260),
+          child: _blob(dark ? const Color(0xFF14352E) : const Color(0xFFBDF0DC), 260),
         ),
         ...doodles,
         child,
@@ -1285,7 +1288,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
                   child: Material(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: darkMode.value ? AppColors.surface.withValues(alpha: 0.92) : Colors.white.withValues(alpha: 0.85),
                     borderRadius: BorderRadius.circular(16),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
@@ -1663,10 +1666,10 @@ class _ChatScreenState extends State<ChatScreen> {
                             margin: const EdgeInsets.symmetric(vertical: 8),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.8),
+                              color: darkMode.value ? Colors.black.withValues(alpha: 0.45) : Colors.white.withValues(alpha: 0.8),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Text(day, style: const TextStyle(color: Colors.black, fontSize: 12)),
+                            child: Text(day, style: TextStyle(color: AppColors.ink, fontSize: 12)),
                           ),
                         ),
                         row,
@@ -1742,8 +1745,16 @@ BoxDecoration _raised({required Color color, double radius = 18}) => BoxDecorati
       color: color,
       borderRadius: BorderRadius.circular(radius),
       boxShadow: [
-        BoxShadow(color: Colors.white.withValues(alpha: 0.9), blurRadius: 8, offset: const Offset(-3, -3)),
-        BoxShadow(color: const Color(0xFF3E5F55).withValues(alpha: 0.16), blurRadius: 10, offset: const Offset(4, 5)),
+        BoxShadow(
+          color: darkMode.value ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.9),
+          blurRadius: 8,
+          offset: const Offset(-3, -3),
+        ),
+        BoxShadow(
+          color: darkMode.value ? Colors.black.withValues(alpha: 0.4) : const Color(0xFF3E5F55).withValues(alpha: 0.16),
+          blurRadius: 10,
+          offset: const Offset(4, 5),
+        ),
       ],
     );
 
@@ -1818,9 +1829,13 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
                 : null,
             color: focused ? null : AppColors.surface,
             boxShadow: [
-              BoxShadow(color: Colors.white.withValues(alpha: 0.9), blurRadius: 8, offset: const Offset(-3, -3)),
               BoxShadow(
-                color: const Color(0xFF3E5F55).withValues(alpha: 0.14),
+                color: darkMode.value ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.9),
+                blurRadius: 8,
+                offset: const Offset(-3, -3),
+              ),
+              BoxShadow(
+                color: darkMode.value ? Colors.black.withValues(alpha: 0.4) : const Color(0xFF3E5F55).withValues(alpha: 0.14),
                 blurRadius: 10,
                 offset: const Offset(3, 4),
               ),
