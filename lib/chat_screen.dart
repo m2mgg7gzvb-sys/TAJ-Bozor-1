@@ -1418,21 +1418,21 @@ class _ChatScreenState extends State<ChatScreen> {
                     'block',
                     Icons.block_rounded,
                     _blocked ? tr('Разблокировать', 'Кушодан') : tr('Заблокировать', 'Бастан'),
-                    color: const Color(0xFFFFA8A8),
+                    color: const Color(0xFFFF5C5C),
                   ),
                 if (_otherId != null)
                   _menuItem(
                     'complaint',
                     Icons.flag_outlined,
                     tr('Пожаловаться', 'Шикоят кардан'),
-                    color: const Color(0xFFFFA8A8),
+                    color: const Color(0xFFFF5C5C),
                   ),
                 _menuItem('support', Icons.support_agent_rounded, tr('Поддержка', 'Дастгирӣ')),
                 _menuItem(
                   'delete',
                   Icons.delete_outline_rounded,
                   tr('Удалить чат', 'Гуфтугӯро нест кардан'),
-                  color: const Color(0xFFFFA8A8),
+                  color: const Color(0xFFFF5C5C),
                 ),
                     ],
                   );

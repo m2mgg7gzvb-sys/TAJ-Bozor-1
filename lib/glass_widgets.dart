@@ -402,7 +402,14 @@ class GlassMenuItem extends StatelessWidget {
               children: [
                 if (icon != null) ...[Icon(icon, size: 20, color: c), const SizedBox(width: 12)],
                 Expanded(
-                  child: Text(text, style: TextStyle(fontWeight: FontWeight.w500, color: c)),
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: c,
+                      shadows: const [Shadow(color: Color(0x59000000), blurRadius: 4)],
+                    ),
+                  ),
                 ),
               ],
             ),
