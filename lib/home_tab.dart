@@ -363,7 +363,7 @@ class _HomeTabState extends State<HomeTab> {
                 InkWell(
                   onTap: () => tabIndex.value = 2,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: SizedBox(
                       width: double.infinity,
                       child: Row(
