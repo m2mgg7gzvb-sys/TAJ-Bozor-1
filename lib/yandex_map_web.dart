@@ -58,7 +58,9 @@ class _YandexMapState extends State<YandexMap> {
         '&mode=${widget.picker ? 'picker' : 'view'}'
     ..style.border = '0'
     ..style.width = '100%'
-    ..style.height = '100%';
+    ..style.height = '100%'
+    // В режиме просмотра iframe не забирает касания: иначе он блокирует прокрутку страницы.
+    ..style.pointerEvents = widget.picker ? 'auto' : 'none';
 
   late final YandexMapHandle _handle = YandexMapHandle._(_frame);
   late final JSFunction _listener = _onMessage.toJS;
