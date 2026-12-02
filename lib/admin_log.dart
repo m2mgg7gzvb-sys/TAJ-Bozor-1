@@ -40,7 +40,12 @@ Future<void> adminSetStatus({
       .select('user_id, title, status, public_id')
       .eq('id', listingId)
       .maybeSingle();
-  await db.from('listings').update({'status': status, 'admin_note': note}).eq('id', listingId);
+  // Право проверяет сервер по новому статусу (одобрить / отклонить / остальное).
+  await db.rpc('admin_set_listing_status', params: {
+    'p_id': listingId,
+    'p_status': status,
+    'p_note': note,
+  });
   await db.from('admin_log').insert({
     'listing_id': listingId,
     'action': action,
