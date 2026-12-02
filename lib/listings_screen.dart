@@ -722,6 +722,12 @@ class _ListingsScreenState extends State<ListingsScreen> {
             ),
           ),
           ChoiceChip(
+            avatar: const Icon(Icons.swap_vert_rounded, size: 18),
+            label: Text(_sortLabel()),
+            selected: _sort != 'default' && _sort != 'nearby',
+            onSelected: (_) => _openSortSheet(),
+          ),
+          ChoiceChip(
             avatar: const Icon(Icons.near_me_outlined, size: 18),
             label: Text(label),
             selected: on,
@@ -733,6 +739,61 @@ class _ListingsScreenState extends State<ListingsScreen> {
         ],
       ),
     );
+  }
+
+  String _sortLabel() => switch (_sort) {
+        'price_asc' => 'Дешевле',
+        'price_desc' => 'Дороже',
+        'new' => 'По дате',
+        'year' => 'По году',
+        'mileage' => 'По пробегу',
+        'nearby' => 'По удалённости',
+        _ => 'Сортировка',
+      };
+
+  /// Список сортировки, как на других площадках: выбор закрывает лист и сразу обновляет результаты.
+  Future<void> _openSortSheet() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Text('Сортировка', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            ),
+            for (final o in const [
+              ('default', 'По умолчанию'),
+              ('price_asc', 'Дешевле'),
+              ('price_desc', 'Дороже'),
+              ('new', 'По дате'),
+              ('year', 'По году выпуска'),
+              ('mileage', 'По пробегу'),
+              ('nearby', 'По удалённости'),
+            ])
+              ListTile(
+                title: Text(o.$2),
+                trailing: _sort == o.$1 ? const Icon(Icons.check_rounded) : null,
+                onTap: () => Navigator.pop(ctx, o.$1),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (picked == 'nearby') {
+      await _enableNearby();
+      return;
+    }
+    setState(() {
+      _radiusKm = null;
+      _sort = picked;
+    });
+    _reload();
   }
 
   Widget _subscribeChip() {
