@@ -752,7 +752,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   Widget _actionsGrid() {
     // Последнее поле — нужное право; пустое — раздел виден всем админам.
     final all = <(String, IconData, String, VoidCallback, String)>[
-      ('support', Icons.list_alt_rounded, tr('Обращения', 'Мурољиатҳо'), () => _open(const SupportTicketsScreen(), direct: true), ''),
+      ('support', Icons.list_alt_rounded, tr('Обращения', 'Мурољиатҳо'), () => _open(const SupportTicketsScreen(), direct: true), 'support.reply'),
       ('moder', Icons.fact_check_outlined, tr('Проверка', 'Санҷиш'), () => _open(const ModerationScreen(), direct: true), 'listings.approve'),
       ('', Icons.inventory_2_outlined, tr('Все объявления', 'Ҳама эълонҳо'), () => _open(const AdminListingsScreen()), 'listings.view'),
       ('reports', Icons.flag_outlined, tr('Жалобы', 'Шикоятҳо'), () => _open(const ReportsScreen()), 'reports.view'),
