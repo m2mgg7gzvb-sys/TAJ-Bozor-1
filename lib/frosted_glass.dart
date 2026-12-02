@@ -53,6 +53,7 @@ class GlassWindow extends StatelessWidget {
     return Container(
       height: height,
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
           // Тень рисуется только снаружи окна: иначе она просвечивала сквозь
           // полупрозрачную заливку и давала мутное серое облако внутри.
@@ -81,7 +82,7 @@ class GlassWindow extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: br,
-                  color: Colors.white.withValues(alpha: 0.10),
+                  color: const Color(0x73203330),
                 ),
                 // Светлая рамка рисуется плавным градиентом по контуру, а не разными сторонами
                 // Border: на скруглённых концах стороны стыковались и давали белые пятна.
@@ -106,7 +107,8 @@ class _OutsideRRectClipper extends CustomClipper<Path> {
 
   @override
   Path getClip(Size size) {
-    final full = Path()..addRect(Offset.zero & size);
+    // Большой прямоугольник, а не размер окна: иначе размытая тень обрезалась по углам.
+    final full = Path()..addRect(Rect.fromLTRB(-1000, -1000, size.width + 1000, size.height + 1000));
     final inner = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
     return Path.combine(PathOperation.difference, full, inner);
   }
