@@ -60,6 +60,10 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   int _tick = 0;
 
   bool _active = false;
+  /// Права текущего админа (null — ещё не загружены: показываем всё, сервер всё равно проверит).
+  Set<String>? _perms;
+
+  bool _can(String perm) => _perms == null || _perms!.contains(perm);
 
   @override
   void initState() {
@@ -144,7 +148,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
 
   /// Последние события и статистика чатов за выбранный период.
   Future<void> _loadFeed(DateTime from, DateTime to) async {
-    try {
+    if (_can('reports.view')) try {
       final res = await Supabase.instance.client.rpc('admin_feed_and_chats', params: {
         'p_from': from.toIso8601String(),
         'p_to': to.toIso8601String(),
@@ -157,7 +161,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     } catch (_) {
       // Без блока событий панель работает как раньше
     }
-    try {
+    if (_can('admins.view')) try {
       // Скорость работы всегда за неделю, независимо от выбранного периода
       final weekTo = DateTime.now();
       final weekFrom = weekTo.subtract(const Duration(days: 7));
@@ -188,10 +192,19 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     } catch (_) {
       // Без имени в шапке останется подпись по умолчанию
     }
+    try {
+      final res = await db.rpc('admin_my_perms');
+      if (!mounted) return;
+      final m = Map<String, dynamic>.from(res as Map);
+      setState(() => _perms = {for (final p in (m['perms'] as List? ?? const [])) p.toString()});
+    } catch (_) {
+      // Без списка прав показываем все разделы; сервер всё равно проверит доступ
+    }
   }
 
   /// Сколько людей сейчас в приложении (отметка «был в сети» за последние 3 минуты).
   Future<void> _loadOnline() async {
+    if (!_can('users.view')) return;
     try {
       final res = await Supabase.instance.client.rpc('admin_online_now');
       if (!mounted) return;
@@ -217,6 +230,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   }
 
   Future<void> _load() async {
+    if (!_can('users.view')) return;
     setState(() {
       _loading = true;
       _error = null;
@@ -297,9 +311,13 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
           children: [
             _header(),
             const SizedBox(height: 16),
-            _onlineCard(),
-            const SizedBox(height: 16),
-            if (_loading && _stats == null)
+            if (_can('users.view')) ...[
+              _onlineCard(),
+              const SizedBox(height: 16),
+            ],
+            if (!_can('users.view'))
+              const SizedBox.shrink()
+            else if (_loading && _stats == null)
               const Padding(
                 padding: EdgeInsets.all(40),
                 child: Center(child: CircularProgressIndicator()),
@@ -319,9 +337,11 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
             const SizedBox(height: 12),
             _actionsGrid(),
             const SizedBox(height: 24),
-            _eventsCard(),
-            const SizedBox(height: 16),
-            _workStatsCard(),
+            if (_can('reports.view')) ...[
+              _eventsCard(),
+              const SizedBox(height: 16),
+            ],
+            if (_can('admins.view')) _workStatsCard(),
           ],
         ),
       ),
@@ -730,23 +750,30 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   /// Быстрые действия: две строки, прокрутка вбок. Разделы с ожидающими задачами
   /// (красная точка) поднимаются в начало.
   Widget _actionsGrid() {
-    final items = <(String, IconData, String, VoidCallback)>[
-      ('support', Icons.list_alt_rounded, tr('Обращения', 'Мурољиатҳо'), () => _open(const SupportTicketsScreen(), direct: true)),
-      ('moder', Icons.fact_check_outlined, tr('Проверка', 'Санҷиш'), () => _open(const ModerationScreen(), direct: true)),
-      ('', Icons.inventory_2_outlined, tr('Все объявления', 'Ҳама эълонҳо'), () => _open(const AdminListingsScreen())),
-      ('reports', Icons.flag_outlined, tr('Жалобы', 'Шикоятҳо'), () => _open(const ReportsScreen())),
-      ('appeals', Icons.gavel_outlined, tr('Обжалования', 'Шикоят'), () => _open(const AdminAppealsScreen())),
-      ('complaints', Icons.person_off_outlined, tr('Жалобы на польз.', 'Шикоят ба корбар'), () => _open(const UserComplaintsScreen())),
-      ('', Icons.history_rounded, tr('Журнал', 'Журнал'), () => _open(const AdminLogScreen())),
-      ('', Icons.campaign_rounded, tr('Рассылка', 'Паҳн кардан'), () => _open(const AdminBroadcastScreen())),
-      ('', Icons.manage_search_rounded, tr('Поиск по ID', 'Ҷустуҷӯ ID'), () => _open(const AdminChatsScreen(), direct: true)),
+    // Последнее поле — нужное право; пустое — раздел виден всем админам.
+    final all = <(String, IconData, String, VoidCallback, String)>[
+      ('support', Icons.list_alt_rounded, tr('Обращения', 'Мурољиатҳо'), () => _open(const SupportTicketsScreen(), direct: true), ''),
+      ('moder', Icons.fact_check_outlined, tr('Проверка', 'Санҷиш'), () => _open(const ModerationScreen(), direct: true), 'listings.approve'),
+      ('', Icons.inventory_2_outlined, tr('Все объявления', 'Ҳама эълонҳо'), () => _open(const AdminListingsScreen()), 'listings.view'),
+      ('reports', Icons.flag_outlined, tr('Жалобы', 'Шикоятҳо'), () => _open(const ReportsScreen()), 'reports.view'),
+      ('appeals', Icons.gavel_outlined, tr('Обжалования', 'Шикоят'), () => _open(const AdminAppealsScreen()), 'reports.view'),
+      ('complaints', Icons.person_off_outlined, tr('Жалобы на польз.', 'Шикоят ба корбар'), () => _open(const UserComplaintsScreen()), 'reports.view'),
+      // Журнал читает только главный админ.
+      if (_isSuper)
+        ('', Icons.history_rounded, tr('Журнал', 'Журнал'), () => _open(const AdminLogScreen()), ''),
+      ('', Icons.campaign_rounded, tr('Рассылка', 'Паҳн кардан'), () => _open(const AdminBroadcastScreen()), 'content.manage'),
+      ('', Icons.manage_search_rounded, tr('Поиск по ID', 'Ҷустуҷӯ ID'), () => _open(const AdminChatsScreen(), direct: true), 'users.view'),
     ];
 
     // Управление администраторами — только для главного админа.
     if (_isSuper) {
-      items.add(('', Icons.admin_panel_settings_outlined, tr('Администраторы', 'Администраторҳо'),
-          () => _open(const AdminManagersScreen())));
+      all.add(('', Icons.admin_panel_settings_outlined, tr('Администраторы', 'Администраторҳо'),
+          () => _open(const AdminManagersScreen()), ''));
     }
+
+    // Скрываем разделы, на которые у админа нет права (сервер всё равно проверит).
+    final items = [for (final it in all) if (it.$5.isEmpty || _can(it.$5)) (it.$1, it.$2, it.$3, it.$4)];
+    if (items.isEmpty) return const SizedBox.shrink();
 
     // Сначала разделы с ожидающими задачами: тот, где последним прибавилось, — первым.
     // Остальные — в исходном порядке.
