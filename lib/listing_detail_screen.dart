@@ -479,20 +479,27 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 const SizedBox(height: 18),
 
                 if (item['lat'] != null && item['lng'] != null) ...[
-                  // Превью карты не перехватывает прокрутку страницы: касание открывает полную карту
+                  // Превью карты не перехватывает прокрутку страницы: iframe карты не получает касаний,
+                  // их ловит прозрачный слой сверху; нажатие открывает полную карту.
                   ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _openMap,
-                      child: IgnorePointer(
-                        child: SizedBox(
-                          height: 180,
-                          child: YandexMap(
+                    child: SizedBox(
+                      height: 180,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          YandexMap(
                             center: LatLng((item['lat'] as num).toDouble(), (item['lng'] as num).toDouble()),
                             zoom: 15,
                           ),
-                        ),
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _openMap,
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
