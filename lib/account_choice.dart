@@ -75,13 +75,14 @@ Future<Map<String, dynamic>?> showAccountPicker(
                 (c['name'] as String?)?.trim().isNotEmpty == true
                     ? c['name'] as String
                     : tr('Пользователь', 'Корбар'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
+                style: const TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
               ),
               subtitle: Text(
                 [
                   if ((c['public_id'] as String?)?.isNotEmpty == true)
                     'ID: ${c['public_id']}',
                 ].join('  ·  '),
+                style: const TextStyle(color: Colors.white70),
               ),
             ),
         ],
