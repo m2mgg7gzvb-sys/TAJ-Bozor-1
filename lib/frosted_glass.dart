@@ -40,12 +40,15 @@ class GlassWindow extends StatelessWidget {
     this.radius = 26,
     this.height,
     this.padding,
+    this.tint,
   });
 
   final Widget child;
   final double radius;
   final double? height;
   final EdgeInsetsGeometry? padding;
+  /// Цвет заливки; по умолчанию почти прозрачный белый.
+  final Color? tint;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +85,7 @@ class GlassWindow extends StatelessWidget {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: br,
-                  color: const Color(0x73203330),
+                  color: tint ?? Colors.white.withValues(alpha: 0.10),
                 ),
                 // Светлая рамка рисуется плавным градиентом по контуру, а не разными сторонами
                 // Border: на скруглённых концах стороны стыковались и давали белые пятна.

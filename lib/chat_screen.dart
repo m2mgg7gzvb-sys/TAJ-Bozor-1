@@ -1377,6 +1377,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 onPressed: () async {
                   final v = await showGlassMenu<String>(
                     anchor: btnContext,
+                    // Серая заливка только у меню чата, для читаемости белого текста
+                    tint: const Color(0x73203330),
                     items: (menuContext) => [
                 if (_conv?['public_id'] != null)
                   Padding(
