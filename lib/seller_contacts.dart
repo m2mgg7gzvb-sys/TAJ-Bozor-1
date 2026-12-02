@@ -23,9 +23,13 @@ class SellerContacts {
   }
 
   /// Ссылка открывает профиль продавца в Telegram-приложении сразу (запасной вариант — https).
+  /// Если в поле номер (+...), ссылка идёт по номеру телефона.
   Uri? get telegramAppUri {
     final t = telegram;
     if (t == null || t.isEmpty) return null;
+    if (isTelegramPhone(t)) {
+      return Uri(scheme: 'tg', host: 'resolve', queryParameters: {'phone': t.substring(1)});
+    }
     return Uri(scheme: 'tg', host: 'resolve', queryParameters: {'domain': t});
   }
 
@@ -36,6 +40,9 @@ class SellerContacts {
     return Uri.parse('https://t.me/$t');
   }
 
+  /// Telegram в поле хранится либо как ник без @, либо как номер вида +992… / +7…
+  static bool isTelegramPhone(String value) => value.startsWith('+');
+
   /// Приводит номер к виду +992XXXXXXXXX или +7XXXXXXXXXX. Возвращает null, если формат неверный.
   static String? normalizeWhatsapp(String raw) {
     final cleaned = raw.replaceAll(RegExp(r'[\s\-()]'), '');
@@ -44,8 +51,11 @@ class SellerContacts {
     return ok ? cleaned : null;
   }
 
-  /// Принимает @ник, ник или ссылку t.me/ник. Возвращает ник без @ или null.
+  /// Принимает @ник, ник, ссылку t.me/ник или номер телефона (+992… / +7…).
+  /// Возвращает ник без @, номер в формате +XXXX или null.
   static String? normalizeTelegram(String raw) {
+    final phone = normalizeWhatsapp(raw.trim());
+    if (phone != null) return phone;
     var t = raw.trim();
     t = t.replaceFirst(RegExp(r'^(https?://)?(www\.)?t\.me/'), '');
     t = t.replaceFirst('@', '');

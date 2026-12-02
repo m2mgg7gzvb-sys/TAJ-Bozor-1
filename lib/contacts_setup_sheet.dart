@@ -80,7 +80,9 @@ class _ContactsSetupSheetState extends State<_ContactsSetupSheet> {
         _phone.text = (profile?['phone'] as String?) ?? '';
         _verifiedBySms = profile?['phone_verified'] == true;
         _whatsapp.text = own.whatsapp ?? _phone.text;
-        _telegram.text = own.telegram == null ? '' : '@${own.telegram}';
+        _telegram.text = own.telegram == null
+            ? ''
+            : (SellerContacts.isTelegramPhone(own.telegram!) ? own.telegram! : '@${own.telegram}');
       });
     } catch (_) {
       // Оставляем поля пустыми
@@ -110,7 +112,7 @@ class _ContactsSetupSheetState extends State<_ContactsSetupSheet> {
     final tgRaw = _telegram.text.trim();
     final tgNick = tgRaw.isEmpty ? null : SellerContacts.normalizeTelegram(tgRaw);
     if (tgRaw.isNotEmpty && tgNick == null) {
-      setState(() => _error = 'Telegram: ник от 5 символов, латиница, цифры и _');
+      setState(() => _error = 'Telegram: ник от 5 символов (латиница, цифры, _) или номер +992 / +7');
       return;
     }
     setState(() {
@@ -184,7 +186,7 @@ class _ContactsSetupSheetState extends State<_ContactsSetupSheet> {
               controller: _telegram,
               decoration: InputDecoration(
                 labelText: 'Telegram',
-                hintText: '@ваш_ник',
+                hintText: '@ваш_ник или номер +992… / +7…',
                 prefixIcon: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Image.asset('assets/icons/telegram_logo.png', width: 22, height: 22),
