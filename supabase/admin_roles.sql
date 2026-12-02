@@ -1,5 +1,5 @@
 -- Управление администраторами: права, статусы, журнал только на запись.
--- Выполнено в Supabase (project oseshgeughyegfnuolpx). Существующие функции не удалялись.
+-- Применено в Supabase (project oseshgeughyegfnuolpx). Существующие функции не удалялись.
 
 -- 1. Закрыть самоповышение роли: пользователь больше не может менять свои
 --    is_admin / is_super_admin / is_blocked / is_verified через API.
@@ -22,7 +22,7 @@ create policy admin_log_super_select on public.admin_log for select
     exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_super_admin)
     and (auth.jwt() ->> 'aal') = 'aal2'
   );
-revoke update, delete on public.admin_log from authenticated, anon;
+revoke update, delete, truncate on public.admin_log from authenticated, anon;
 
 -- 3. Права и статус sub-админов.
 create table if not exists public.admin_permissions (
