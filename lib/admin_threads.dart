@@ -282,24 +282,27 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
                   ],
                 ),
               ),
-              if (listing != null)
-                // Без фона, одинаковые отступы со всех сторон, кнопки по центру
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      OutlinedButton(onPressed: _editListing, child: Text(tr('Изменить', 'Таҳрир'))),
-                      ..._actionButtons(status),
-                    ],
-                  ),
-                ),
+              // Кнопки и поле ввода в одном блоке: серой полосы под кнопками больше нет
               Container(
                 color: AppColors.surface,
-                padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.of(context).padding.bottom + 10),
-                child: Row(
+                padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (listing != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            OutlinedButton(onPressed: _editListing, child: Text(tr('Изменить', 'Таҳрир'))),
+                            ..._actionButtons(status),
+                          ],
+                        ),
+                      ),
+                    Row(
                   children: [
                     Expanded(
                       child: TextField(
@@ -323,6 +326,8 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
                       tooltip: tr('Отправить', 'Фиристодан'),
                       onPressed: _send,
                       icon: const Icon(Icons.send_rounded),
+                    ),
+                  ],
                     ),
                   ],
                 ),
