@@ -8,6 +8,7 @@ import 'admin_appeals_screen.dart';
 import 'admin_broadcast_screen.dart';
 import 'admin_listings_screen.dart';
 import 'admin_log.dart';
+import 'admin_managers_screen.dart';
 import 'admin_mfa.dart';
 import 'admin_threads.dart';
 import 'lang_store.dart';
@@ -44,6 +45,7 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
   String? _error;
   Map<String, dynamic>? _stats;
   String? _adminName;
+  bool _isSuper = false;
   List<Map<String, dynamic>> _events = [];
   Map<String, dynamic>? _work;
   String? _adminAvatar;
@@ -176,11 +178,12 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
     final me = db.auth.currentUser?.id;
     if (me == null) return;
     try {
-      final p = await db.from('profiles').select('name, avatar_url').eq('id', me).maybeSingle();
+      final p = await db.from('profiles').select('name, avatar_url, is_super_admin').eq('id', me).maybeSingle();
       if (!mounted || p == null) return;
       setState(() {
         _adminName = (p['name'] as String?)?.trim();
         _adminAvatar = p['avatar_url'] as String?;
+        _isSuper = p['is_super_admin'] == true;
       });
     } catch (_) {
       // Без имени в шапке останется подпись по умолчанию
@@ -738,6 +741,12 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       ('', Icons.campaign_rounded, tr('Рассылка', 'Паҳн кардан'), () => _open(const AdminBroadcastScreen())),
       ('', Icons.manage_search_rounded, tr('Поиск по ID', 'Ҷустуҷӯ ID'), () => _open(const AdminChatsScreen(), direct: true)),
     ];
+
+    // Управление администраторами — только для главного админа.
+    if (_isSuper) {
+      items.add(('', Icons.admin_panel_settings_outlined, tr('Администраторы', 'Администраторҳо'),
+          () => _open(const AdminManagersScreen())));
+    }
 
     // Сначала разделы с ожидающими задачами: тот, где последним прибавилось, — первым.
     // Остальные — в исходном порядке.
