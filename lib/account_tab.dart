@@ -515,7 +515,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     if (!mounted) return;
     setState(() {
       _whatsapp.text = c.whatsapp ?? '';
-      _telegram.text = c.telegram == null ? '' : '@${c.telegram}';
+      _telegram.text = c.telegram == null
+          ? ''
+          : (SellerContacts.isTelegramPhone(c.telegram!) ? c.telegram! : '@${c.telegram}');
     });
   }
 
@@ -586,7 +588,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final tgRaw = _telegram.text.trim();
     final tgNick = tgRaw.isEmpty ? null : SellerContacts.normalizeTelegram(tgRaw);
     if (tgRaw.isNotEmpty && tgNick == null) {
-      setState(() => _error = 'Telegram: ник от 5 символов, латиница, цифры и _');
+      setState(() => _error = 'Telegram: ник от 5 символов (латиница, цифры, _) или номер +992 / +7');
       return;
     }
     setState(() {
@@ -692,7 +694,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             controller: _telegram,
             decoration: const InputDecoration(
               labelText: 'Telegram (необязательно)',
-              hintText: '@ваш_ник',
+              hintText: '@ваш_ник или номер +992… / +7…',
             ),
           ),
           if (_error != null) ...[
