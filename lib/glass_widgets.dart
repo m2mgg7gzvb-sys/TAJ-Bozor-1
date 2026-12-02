@@ -426,6 +426,7 @@ Future<T?> showGlassMenu<T>({
   required BuildContext anchor,
   required List<Widget> Function(BuildContext menuContext) items,
   double width = 240,
+  Color? tint,
 }) {
   final box = anchor.findRenderObject() as RenderBox;
   final origin = box.localToGlobal(Offset.zero);
@@ -447,6 +448,7 @@ Future<T?> showGlassMenu<T>({
           width: width,
           child: GlassWindow(
             radius: 20,
+            tint: tint,
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Material(
               color: Colors.transparent,
