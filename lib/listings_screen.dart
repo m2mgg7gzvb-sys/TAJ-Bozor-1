@@ -701,42 +701,47 @@ class _ListingsScreenState extends State<ListingsScreen> {
         : _radiusKm == null
             ? 'Рядом: без ограничения'
             : 'Рядом: до ${_radiusKm!.toInt()} км';
-    // Подписка на рассылку в той же строке, что и «Рядом со мной», чтобы не занимать место
+    // Все кнопки фильтров в одну строку; при нехватке ширины строка прокручивается по горизонтали.
+    final items = <Widget>[
+      // Выбор города — тот же, что на главной; после выбора результаты обновляются
+      ValueListenableBuilder<String?>(
+        valueListenable: selectedCity,
+        builder: (_, city, __) => ChoiceChip(
+          avatar: const Icon(Icons.location_on_outlined, size: 18),
+          label: Text(city ?? 'Все города'),
+          selected: city != null,
+          onSelected: (_) => showCityPicker(context).then((_) {
+            if (mounted) _reload();
+          }),
+        ),
+      ),
+      ChoiceChip(
+        avatar: const Icon(Icons.swap_vert_rounded, size: 18),
+        label: Text(_sortLabel()),
+        selected: _sort != 'default' && _sort != 'nearby',
+        onSelected: (_) => _openSortSheet(),
+      ),
+      ChoiceChip(
+        avatar: const Icon(Icons.near_me_outlined, size: 18),
+        label: Text(label),
+        selected: on,
+        onSelected: (_) => on ? _disableNearby() : _enableNearby(),
+      ),
+      if (on) TextButton(onPressed: _disableNearby, child: const Text('Сбросить')),
+      if (_savedTitle() != widget.title) _subscribeChip(),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          // Выбор города — тот же, что на главной; после выбора результаты обновляются
-          ValueListenableBuilder<String?>(
-            valueListenable: selectedCity,
-            builder: (_, city, __) => ChoiceChip(
-              avatar: const Icon(Icons.location_on_outlined, size: 18),
-              label: Text(city ?? 'Все города'),
-              selected: city != null,
-              onSelected: (_) => showCityPicker(context).then((_) {
-                if (mounted) _reload();
-              }),
-            ),
-          ),
-          ChoiceChip(
-            avatar: const Icon(Icons.swap_vert_rounded, size: 18),
-            label: Text(_sortLabel()),
-            selected: _sort != 'default' && _sort != 'nearby',
-            onSelected: (_) => _openSortSheet(),
-          ),
-          ChoiceChip(
-            avatar: const Icon(Icons.near_me_outlined, size: 18),
-            label: Text(label),
-            selected: on,
-            onSelected: (_) => on ? _disableNearby() : _enableNearby(),
-          ),
-          if (on)
-            TextButton(onPressed: _disableNearby, child: const Text('Сбросить')),
-          if (_savedTitle() != widget.title) _subscribeChip(),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              items[i],
+            ],
+          ],
+        ),
       ),
     );
   }
