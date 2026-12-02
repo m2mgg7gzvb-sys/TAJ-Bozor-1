@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'lang_store.dart';
 import 'theme.dart';
 import 'green_button.dart';
+
+/// Вставляет из буфера первые 6 цифр кода.
+Future<void> _pasteCode(TextEditingController c) async {
+  final data = await Clipboard.getData(Clipboard.kTextPlain);
+  final digits = (data?.text ?? '').replaceAll(RegExp(r'\D'), '');
+  if (digits.isEmpty) return;
+  final code = digits.length > 6 ? digits.substring(0, 6) : digits;
+  c.value = TextEditingValue(text: code, selection: TextSelection.collapsed(offset: code.length));
+}
 
 /// Открывает админский экран только после второго фактора (код из приложения-аутентификатора).
 Future<void> openAdminScreen(BuildContext context, Widget screen) async {
@@ -123,7 +133,14 @@ class _VerifyScreenState extends State<_VerifyScreen> {
               keyboardType: TextInputType.number,
               maxLength: 6,
               autofocus: true,
-              decoration: const InputDecoration(counterText: ''),
+              decoration: InputDecoration(
+                counterText: '',
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.content_paste_rounded),
+                  tooltip: tr('Вставить', 'Гузоштан'),
+                  onPressed: () => _pasteCode(_code),
+                ),
+              ),
               onSubmitted: (_) => _submit(),
             ),
             if (_error != null)
@@ -235,6 +252,11 @@ class _EnrollScreenState extends State<_EnrollScreen> {
             decoration: InputDecoration(
               labelText: tr('Код из приложения', 'Рамз аз барнома'),
               counterText: '',
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.content_paste_rounded),
+                tooltip: tr('Вставить', 'Гузоштан'),
+                onPressed: () => _pasteCode(_code),
+              ),
             ),
             onSubmitted: (_) => _confirm(),
           ),
