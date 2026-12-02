@@ -10,6 +10,7 @@ import 'car_generations.dart';
 import 'location_helper.dart';
 import 'city_store.dart';
 import 'lang_store.dart';
+import 'ai_search.dart';
 import 'listing_card.dart';
 import 'listing_utils.dart';
 import 'picker_sheet.dart';
@@ -215,7 +216,16 @@ class _ListingsScreenState extends State<ListingsScreen> {
       // Поиск в базе с учётом опечаток и вариантов написания («бмв» → BMW, «toyta» → Toyota).
       final hits = await Supabase.instance.client
           .rpc('search_listing_ids', params: {'terms': variants}) as List;
-      final ids = hits.map((h) => h['id'] as String).toList();
+      var ids = hits.map((h) => h['id'] as String).toList();
+      if (ids.isEmpty) {
+        // Ничего не нашли: пробуем варианты от ИИ (только в этом случае, чтобы беречь бесплатный лимит).
+        final aiTerms = await aiSearchTerms(_searchCtrl.text);
+        if (aiTerms.isNotEmpty) {
+          final aiHits = await Supabase.instance.client
+              .rpc('search_listing_ids', params: {'terms': aiTerms}) as List;
+          ids = aiHits.map((h) => h['id'] as String).toList();
+        }
+      }
       if (ids.isEmpty) {
         if (mounted) setState(() => _count = 0);
         return [];
