@@ -709,6 +709,18 @@ class _ListingsScreenState extends State<ListingsScreen> {
         runSpacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          // Выбор города — тот же, что на главной; после выбора результаты обновляются
+          ValueListenableBuilder<String?>(
+            valueListenable: selectedCity,
+            builder: (_, city, __) => ChoiceChip(
+              avatar: const Icon(Icons.location_on_outlined, size: 18),
+              label: Text(city ?? 'Все города'),
+              selected: city != null,
+              onSelected: (_) => showCityPicker(context).then((_) {
+                if (mounted) _reload();
+              }),
+            ),
+          ),
           ChoiceChip(
             avatar: const Icon(Icons.near_me_outlined, size: 18),
             label: Text(label),
@@ -2604,10 +2616,6 @@ class _ListingsScreenState extends State<ListingsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        title: Text(
-          widget.title,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.title),
-        ),
         actions: [
           IconButton(
             tooltip: 'На карте',
