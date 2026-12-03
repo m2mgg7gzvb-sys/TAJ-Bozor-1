@@ -366,6 +366,14 @@ class _MyListingsTabState extends State<MyListingsTab> {
                 ],
               ),
             ),
+            if (_completedStatuses.contains(status) && topDaysLeft(item) > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Text(
+                  'ТОП: осталось ${topDaysLeft(item)} дн.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+              ),
             if (status == 'expired')
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
