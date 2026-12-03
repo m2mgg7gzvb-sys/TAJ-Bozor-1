@@ -146,7 +146,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     const SizedBox(height: 6),
                     Text(
                       _when(n['created_at'] as String?),
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: TextStyle(color: unread ? AppColors.onLight : AppColors.muted, fontSize: 12),
                     ),
                   ],
                 ),
