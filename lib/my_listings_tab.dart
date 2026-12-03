@@ -119,6 +119,51 @@ class _MyListingsTabState extends State<MyListingsTab> {
   }
 
   /// Отмечает объявление как проданное: оно уходит в «Завершённые» и пропадает из поиска.
+  /// Меню завершённого объявления: одна кнопка «Опубликовать объявление».
+  Future<void> _showCompletedActions(Map<String, dynamic> item) {
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: SizedBox(
+            width: double.infinity,
+            child: GreenButton.icon(
+              height: 50,
+              onPressed: () {
+                Navigator.of(sheetCtx).pop();
+                _publishCompleted(item);
+              },
+              icon: const Icon(Icons.upload_rounded, size: 20),
+              label: const Text('Опубликовать объявление'),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Срок ещё есть — публикуем сразу; срока нет — выбор дней.
+  Future<void> _publishCompleted(Map<String, dynamic> item) async {
+    final until = DateTime.tryParse('${item['expires_at'] ?? ''}')?.toUtc();
+    if (until != null && until.isAfter(DateTime.now().toUtc())) {
+      try {
+        await Supabase.instance.client.from('listings').update({'status': 'active'}).eq('id', item['id'] as String);
+        if (!mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Объявление опубликовано')));
+        _reload();
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Не удалось опубликовать')));
+      }
+      return;
+    }
+    if (!mounted) return;
+    showRenewSheet(context, item: item, onDone: _reload, publish: true);
+  }
+
   Future<void> _markSold(Map<String, dynamic> item) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -275,8 +320,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
                                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
                                 ),
                               ),
-                              if (isActive)
-                                Material(
+                              Material(
                                   color: AppColors.surface,
                                   elevation: 2,
                                   shape: const CircleBorder(),
@@ -287,7 +331,9 @@ class _MyListingsTabState extends State<MyListingsTab> {
                                       padding: EdgeInsets.zero,
                                       tooltip: 'Действия',
                                       icon: Icon(Icons.more_horiz_rounded, size: 20, color: AppColors.ink),
-                                      onPressed: () => showListingActions(
+                                      onPressed: () => !isActive
+                                          ? _showCompletedActions(item)
+                                          : showListingActions(
                                         context,
                                         title: (item['title'] as String?) ?? '',
                                         onTop: () => showPromoteSheet(
