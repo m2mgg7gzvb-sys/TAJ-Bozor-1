@@ -119,6 +119,12 @@ class _MyListingsTabState extends State<MyListingsTab> {
   }
 
   /// Отмечает объявление как проданное: оно уходит в «Завершённые» и пропадает из поиска.
+  /// После публикации или продления объявление уходит в «Активные»: переключаем вкладку и обновляем список.
+  void _showActive() {
+    setState(() => _tab = 0);
+    _reload();
+  }
+
   /// Меню завершённого объявления: одна кнопка «Опубликовать объявление».
   Future<void> _showCompletedActions(Map<String, dynamic> item) {
     return showModalBottomSheet<void>(
@@ -153,7 +159,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
         await Supabase.instance.client.from('listings').update({'status': 'active'}).eq('id', item['id'] as String);
         if (!mounted) return;
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Объявление опубликовано')));
-        _reload();
+        _showActive();
       } catch (_) {
         if (!mounted) return;
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Не удалось опубликовать')));
@@ -161,7 +167,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
       return;
     }
     if (!mounted) return;
-    showRenewSheet(context, item: item, onDone: _reload, publish: true);
+    showRenewSheet(context, item: item, onDone: _showActive, publish: true);
   }
 
   Future<void> _markSold(Map<String, dynamic> item) async {
@@ -181,6 +187,8 @@ class _MyListingsTabState extends State<MyListingsTab> {
       await Supabase.instance.client
           .from('listings')
           .update({'status': 'sold'}).eq('id', item['id'] as String);
+      // Продано уходит в «Завершённые»: переключаем вкладку, чтобы сразу было видно.
+      setState(() => _tab = 1);
       _reload();
       _snack('Отмечено как продано');
     } catch (_) {
@@ -342,7 +350,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
                                           title: (item['title'] as String?) ?? '',
                                         ),
                                         onSold: () => _markSold(item),
-                                        onRenew: () => showRenewSheet(context, item: item, onDone: _reload),
+                                        onRenew: () => showRenewSheet(context, item: item, onDone: _showActive),
                                         onEdit: () async {
                                           final saved = await Navigator.of(context).push<bool>(
                                             MaterialPageRoute(builder: (_) => CreateListingScreen(listing: item)),
@@ -427,7 +435,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
                   width: double.infinity,
                   child: GreenButton(
                     height: 36,
-                    onPressed: () => showRenewSheet(context, item: item, onDone: _reload),
+                    onPressed: () => showRenewSheet(context, item: item, onDone: _showActive),
                     child: const Text('Продлить', style: TextStyle(fontSize: 13)),
                   ),
                 ),
