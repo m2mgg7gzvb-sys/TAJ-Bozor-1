@@ -139,7 +139,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       ),
                       if ((n['body'] as String?)?.isNotEmpty ?? false) ...[
                         const SizedBox(height: 4),
-                        Text((n['body'] as String?)!, style: const TextStyle(fontSize: 15)),
+                        Text((n['body'] as String?)!,
+                            style: TextStyle(fontSize: 15, color: unread ? AppColors.onLight : null)),
                       ],
                     ],
                     const SizedBox(height: 6),
