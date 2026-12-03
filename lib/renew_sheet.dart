@@ -11,6 +11,7 @@ Future<void> showRenewSheet(
   BuildContext context, {
   required Map<String, dynamic> item,
   required VoidCallback onDone,
+  bool publish = false,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -18,6 +19,7 @@ Future<void> showRenewSheet(
     isScrollControlled: true,
     builder: (sheetCtx) => _RenewSheet(
       item: item,
+      publish: publish,
       onDone: () {
         Navigator.of(sheetCtx).pop();
         onDone();
@@ -27,10 +29,12 @@ Future<void> showRenewSheet(
 }
 
 class _RenewSheet extends StatefulWidget {
-  const _RenewSheet({required this.item, required this.onDone});
+  const _RenewSheet({required this.item, required this.onDone, this.publish = false});
 
   final Map<String, dynamic> item;
   final VoidCallback onDone;
+  /// Публикация завершённого объявления: срок нужно выбрать явно.
+  final bool publish;
 
   @override
   State<_RenewSheet> createState() => _RenewSheetState();
@@ -40,9 +44,15 @@ class _RenewSheetState extends State<_RenewSheet> {
   int _selected = 1; // 7 дней по умолчанию, как у TOP
   bool _saving = false;
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.publish) _selected = -1;
+  }
+
   /// Добавляет выбранный срок к текущему; без срока — от сегодняшнего дня.
   Future<void> _renew() async {
-    if (_saving) return;
+    if (_saving || _selected < 0) return;
     setState(() => _saving = true);
     final days = promotePlans[_selected].days;
     try {
@@ -54,10 +64,11 @@ class _RenewSheetState extends State<_RenewSheet> {
         'expires_at': base.add(Duration(days: days)).toIso8601String(),
         'expiry_notified_at': null,
         // Истёкшее объявление снова становится активным (без повторной модерации).
-        if (wasExpired) 'status': 'active',
+        if (wasExpired || widget.publish) 'status': 'active',
       }).eq('id', widget.item['id'] as String);
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Срок продлён на $days дней')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+          content: Text(widget.publish ? 'Объявление опубликовано на $days дней' : 'Срок продлён на $days дней')));
       widget.onDone();
     } catch (_) {
       if (!mounted) return;
@@ -77,7 +88,8 @@ class _RenewSheetState extends State<_RenewSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Продление объявления', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(widget.publish ? 'Публикация объявления' : 'Продление объявления',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AppColors.muted)),
             const SizedBox(height: 16),
@@ -126,8 +138,14 @@ class _RenewSheetState extends State<_RenewSheet> {
               ),
             const SizedBox(height: 10),
             GreenButton(
-              onPressed: _saving ? null : _renew,
-              child: Text(_saving ? 'Продлеваем…' : 'Продлить на ${promotePlans[_selected].days} дней'),
+              onPressed: (_saving || _selected < 0) ? null : _renew,
+              child: Text(_selected < 0
+                  ? 'Выберите количество дней!'
+                  : _saving
+                      ? (widget.publish ? 'Публикуем…' : 'Продлеваем…')
+                      : (widget.publish
+                          ? 'Опубликовать на ${promotePlans[_selected].days} дней'
+                          : 'Продлить на ${promotePlans[_selected].days} дней')),
             ),
           ],
         ),
