@@ -371,7 +371,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 child: Text(
                   'ТОП: осталось ${topDaysLeft(item)} дн.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13, fontWeight: FontWeight.w600),
+                  style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ),
             if (status == 'expired')
