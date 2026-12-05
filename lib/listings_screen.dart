@@ -771,13 +771,13 @@ class _ListingsScreenState extends State<ListingsScreen> {
               padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Text('Сортировка', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
             ),
-            for (final o in const [
+            for (final o in [
               ('default', 'По умолчанию'),
               ('price_asc', 'Дешевле'),
               ('price_desc', 'Дороже'),
               ('new', 'По дате'),
-              ('year', 'По году выпуска'),
-              ('mileage', 'По пробегу'),
+              if (_carMode) ('year', 'По году выпуска'),
+              if (_carMode) ('mileage', 'По пробегу'),
               ('nearby', 'По удалённости'),
             ])
               ListTile(
@@ -2460,12 +2460,12 @@ class _ListingsScreenState extends State<ListingsScreen> {
                     },
                   ),
                   _fLabel('Сортировка'),
-                  for (final o in const [
+                  for (final o in [
                     ('default', 'Выгодные'),
                     ('price_asc', 'Дешевле'),
                     ('price_desc', 'Дороже'),
-                    ('year', 'По году выпуска'),
-                    ('mileage', 'По пробегу'),
+                    if (_carMode) ('year', 'По году выпуска'),
+                    if (_carMode) ('mileage', 'По пробегу'),
                     ('nearby', 'Рядом со мной'),
                   ])
                     InkWell(
