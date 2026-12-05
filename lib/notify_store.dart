@@ -243,8 +243,14 @@ void showTopBanner(
   final overlay = appNavigatorKey.currentState?.overlay;
   if (overlay == null) return;
   late OverlayEntry entry;
+  final shown = ValueNotifier<bool>(true);
+  // Плавно уезжает вверх и гаснет, потом убирается из оверлея.
   void close() {
-    if (entry.mounted) entry.remove();
+    if (!shown.value) return;
+    shown.value = false;
+    Future.delayed(const Duration(milliseconds: 400), () {
+      if (entry.mounted) entry.remove();
+    });
   }
 
   entry = OverlayEntry(
@@ -252,7 +258,7 @@ void showTopBanner(
       top: 0,
       left: 0,
       right: 0,
-      child: SafeArea(
+      child: _TopBannerMotion(shown: shown, child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
           child: Material(
@@ -330,9 +336,55 @@ void showTopBanner(
             ),
           ),
         ),
-      ),
+      )),
     ),
   );
   overlay.insert(entry);
   Future.delayed(const Duration(seconds: 5), close);
+}
+
+/// Плавное появление сверху и уход вверх с затуханием.
+class _TopBannerMotion extends StatefulWidget {
+  const _TopBannerMotion({required this.shown, required this.child});
+
+  final ValueNotifier<bool> shown;
+  final Widget child;
+
+  @override
+  State<_TopBannerMotion> createState() => _TopBannerMotionState();
+}
+
+class _TopBannerMotionState extends State<_TopBannerMotion> {
+  bool _entered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Сначала баннер построен за экраном, на следующем кадре выезжает.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _entered = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: widget.shown,
+      builder: (_, on, child) {
+        final visible = _entered && on;
+        return AnimatedSlide(
+          offset: visible ? Offset.zero : const Offset(0, -1.4),
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            child: child,
+          ),
+        );
+      },
+      child: widget.child,
+    );
+  }
 }
