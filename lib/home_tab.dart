@@ -229,6 +229,26 @@ class _HomeTabState extends State<HomeTab> {
         return const Color(0xFFFF6A1A); // оранжевый
       case 'home':
         return const Color(0xFFA56BFF); // фиолетовый
+      case 'parts':
+        return const Color(0xFF607D8B); // серо-синий, как металл
+      case 'fashion':
+        return const Color(0xFFAB47BC); // пурпурный
+      case 'business':
+        return const Color(0xFF00897B); // тёмно-бирюзовый
+      case 'travel':
+        return const Color(0xFF29B6F6); // голубой, как небо
+      case 'hobby':
+        return const Color(0xFFD84315); // тёмно-оранжевый
+      case 'new-buildings':
+        return const Color(0xFF5C6BC0); // индиго
+      case 'kids':
+        return const Color(0xFFFF4D8D); // розовый
+      case 'animals-plants':
+        return const Color(0xFF8BC34A); // салатовый
+      case 'free':
+        return const Color(0xFF26A69A); // бирюзово-зелёный
+      case 'appliances':
+        return const Color(0xFFFF8A65); // коралловый
       default:
         return AppColors.primary; // зелёный
     }
