@@ -167,7 +167,6 @@ class _HomeTabState extends State<HomeTab> {
     'electronics': 'Элек-\nтроника',
     'jobs': 'Работа и\nподработка',
     'appliances': 'Бытовая\nтехника',
-    'construction': 'Строительство\nи ремонт',
   };
   static const _tgTileLabels = {
     'electronics': 'Электро-\nника',

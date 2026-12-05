@@ -19,7 +19,6 @@ const _order = [
   'auto',
   'real-estate',
   'services',
-  'construction',
   'jobs',
   'travel',
   'kids',
@@ -40,7 +39,6 @@ const _groupedSlugs = {
   'kids',
   'fashion',
   'hobby',
-  'construction',
   'home',
 };
 
