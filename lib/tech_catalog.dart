@@ -264,6 +264,21 @@ final techSpecs = <String, TechSpec>{
   'cat:11': TechSpec([
     TechField('kind', 'Вид', ['Спорт и отдых', 'Туризм', 'Музыка', 'Коллекции', 'Книги', 'Настолки', 'Рыбалка и охота', 'Другое']),
   ]),
+  'cat:3': TechSpec([
+    TechField('brand', 'Производитель', ['Apple', 'Samsung', 'Xiaomi', 'Huawei', 'Honor', 'Sony', 'Lenovo', 'HP', 'ASUS', 'Другой']),
+  ]),
+  'cat:13': TechSpec([
+    TechField('kind', 'Вид', ['Одежда', 'Обувь', 'Игрушки', 'Коляски и качели', 'Мебель', 'Питание', 'Гигиена', 'Другое']),
+    TechField('age', 'Возраст', ['0–1 год', '1–3 года', '3–7 лет', '7–12 лет', '12+']),
+    TechField('brand', 'Производитель', ['Chicco', 'Fisher-Price', 'LEGO', 'Pampers', 'Huggies', 'Nuby', 'Другой']),
+  ]),
+  'cat:14': TechSpec([
+    TechField('kind', 'Вид', ['Собаки', 'Кошки', 'Птицы', 'Грызуны', 'Рыбы', 'Растения', 'Другое']),
+  ]),
+  'cat:16': TechSpec([
+    TechField('type', 'Тип', ['Кондиционер', 'Холодильник', 'Стиральная машина', 'Печь', 'Микроволновка', 'Пылесос', 'Другое']),
+    TechField('brand', 'Производитель', ['Samsung', 'LG', 'Bosch', 'Philips', 'Xiaomi', 'Gree', 'Midea', 'Tefal', 'Другой']),
+  ]),
 };
 
 /// Все ключи, которые могут встретиться в details таких объявлений.
@@ -272,8 +287,16 @@ final techAllKeys = <String>{
   for (final f in techSharedFields) f.key,
 };
 
+/// Подкатегории с id от этого значения добавлены позже: если для них нет своего набора,
+/// берётся набор категории. Старые подкатегории (авто, электроника) не трогаем.
+const _newSubcategoryFromId = 19;
+
 String techKey(int categoryId, int? subcategoryId, [String? propertyType]) {
-  if (subcategoryId != null) return 'sub:$subcategoryId';
+  if (subcategoryId != null) {
+    final own = 'sub:$subcategoryId';
+    if (techSpecs.containsKey(own) || subcategoryId < _newSubcategoryFromId) return own;
+    return 'cat:$categoryId';
+  }
   if (categoryId == 2 && propertyType != null && techSpecs.containsKey('cat:2:$propertyType')) {
     return 'cat:2:$propertyType';
   }
