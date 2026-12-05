@@ -127,6 +127,12 @@ class _VerifyScreenState extends State<_VerifyScreen> {
           children: [
             Text(tr('Введите 6-значный код из приложения-аутентификатора.',
                 'Рамзи 6-рақамиро аз барномаи аутентификатор ворид кунед.')),
+            const SizedBox(height: 8),
+            Text(
+              tr('При потере связки Authenticator обратитесь к гл. администратору',
+                  'Агар занҷири Authenticator гум шавад, ба администратори асосӣ муроҷиат кунед'),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _code,
