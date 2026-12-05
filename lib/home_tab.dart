@@ -232,17 +232,17 @@ class _HomeTabState extends State<HomeTab> {
       case 'parts':
         return const Color(0xFF607D8B); // серо-синий, как металл
       case 'fashion':
-        return const Color(0xFFAB47BC); // пурпурный
+        return const Color(0xFFAD1457); // пурпурный
       case 'business':
         return const Color(0xFF00897B); // тёмно-бирюзовый
       case 'travel':
-        return const Color(0xFF29B6F6); // голубой, как небо
+        return const Color(0xFF5E35B1); // голубой, как небо
       case 'hobby':
-        return const Color(0xFFD84315); // тёмно-оранжевый
+        return const Color(0xFF8D6E63); // тёмно-оранжевый
       case 'new-buildings':
-        return const Color(0xFF5C6BC0); // индиго
+        return const Color(0xFF3949AB); // индиго
       case 'kids':
-        return const Color(0xFFFF4D8D); // розовый
+        return const Color(0xFFFF80AB); // розовый
       case 'animals-plants':
         return const Color(0xFF8BC34A); // салатовый
       case 'free':
