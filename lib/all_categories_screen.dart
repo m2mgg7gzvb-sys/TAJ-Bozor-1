@@ -35,6 +35,7 @@ const _groupedSlugs = {
   'travel',
   'animals-plants',
   'business',
+  'appliances',
 };
 
 /// Категории, которых нет на экране отдельно: их подкатегории показаны в другой категории.
