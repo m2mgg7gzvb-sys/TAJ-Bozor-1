@@ -308,7 +308,7 @@ class _HomeTabState extends State<HomeTab> {
     var toRow2 = row2.length <= row1.length;
     for (final c in items) {
       final slug = c['slug'] as String;
-      if (first.contains(slug) || second.contains(slug)) continue;
+      if (first.contains(slug) || second.contains(slug) || slug == 'parts') continue; // запчасти — в «Авто»
       (toRow2 ? row2 : row1).add(_Cat(_catName(c), _iconFor(slug), c, image: _imageFor(slug)));
       toRow2 = !toRow2;
     }
