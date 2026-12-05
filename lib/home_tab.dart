@@ -197,6 +197,14 @@ class _HomeTabState extends State<HomeTab> {
         return 'assets/icons/travel.png';
       case 'hobby':
         return 'assets/icons/hobby.png';
+      case 'new-buildings':
+        return 'assets/icons/new-buildings.png';
+      case 'kids':
+        return 'assets/icons/kids.png';
+      case 'animals-plants':
+        return 'assets/icons/animals-plants.png';
+      case 'free':
+        return 'assets/icons/free.png';
       default:
         return null;
     }
