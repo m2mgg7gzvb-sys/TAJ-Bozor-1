@@ -36,6 +36,7 @@ const _groupedSlugs = {
   'animals-plants',
   'business',
   'appliances',
+  'kids',
 };
 
 /// Категории, которых нет на экране отдельно: их подкатегории показаны в другой категории.
