@@ -9,18 +9,37 @@ import 'green_button.dart';
 
 /// Порядок категорий на экране «Все категории». Категории из базы, которых нет в списке, идут в конец.
 const _order = [
-  'auto',
-  'parts',
-  'real-estate',
-  'jobs',
-  'business',
   'electronics',
-  'services',
+  'appliances',
   'home',
+  'parts',
   'fashion',
-  'travel',
+  'free',
   'hobby',
+  'auto',
+  'real-estate',
+  'services',
+  'jobs',
+  'travel',
+  'kids',
+  'animals-plants',
+  'business',
 ];
+
+/// Категории, у которых на экране показываются подкатегории под заголовком.
+const _groupedSlugs = {
+  'auto',
+  'real-estate',
+  'services',
+  'jobs',
+  'travel',
+  'animals-plants',
+  'business',
+};
+
+/// Категории, которых нет на экране отдельно: их подкатегории показаны в другой категории.
+/// «Новостройки» стоят подкатегорией «Недвижимости».
+const _hiddenSlugs = {'new-buildings'};
 
 /// 3D-иконки категорий (те же, что на главной).
 String? _imageForSlug(String slug) {
@@ -47,6 +66,14 @@ String? _imageForSlug(String slug) {
       return 'assets/icons/travel.png';
     case 'hobby':
       return 'assets/icons/hobby.png';
+    case 'new-buildings':
+      return 'assets/icons/new-buildings.png';
+    case 'kids':
+      return 'assets/icons/kids.png';
+    case 'animals-plants':
+      return 'assets/icons/animals-plants.png';
+    case 'free':
+      return 'assets/icons/free.png';
     default:
       return null;
   }
@@ -81,7 +108,15 @@ IconData _iconForSlug(String slug) {
   }
 }
 
-/// Экран «Все категории»: плитки категорий без заголовков и лента объявлений внизу.
+/// Категории и их подкатегории, загруженные из базы.
+class _CatData {
+  const _CatData(this.cats, this.subsByCat);
+
+  final List<Map<String, dynamic>> cats;
+  final Map<int, List<Map<String, dynamic>>> subsByCat;
+}
+
+/// Экран «Все категории»: заголовки категорий, под ними плитки подкатегорий и лента объявлений внизу.
 class AllCategoriesScreen extends StatefulWidget {
   const AllCategoriesScreen({super.key});
 
@@ -90,7 +125,7 @@ class AllCategoriesScreen extends StatefulWidget {
 }
 
 class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
-  late Future<List<Map<String, dynamic>>> _future;
+  late Future<_CatData> _future;
   late Future<List<Map<String, dynamic>>> _listingsFuture;
 
   @override
@@ -100,12 +135,24 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
     _listingsFuture = _loadListings();
   }
 
-  Future<List<Map<String, dynamic>>> _load() async {
-    final rows = await Supabase.instance.client
+  Future<_CatData> _load() async {
+    final db = Supabase.instance.client;
+    final catRows = await db
         .from('categories')
         .select('id, slug, name_ru')
-        .order('sort_order').order('id');
-    return List<Map<String, dynamic>>.from(rows);
+        .order('sort_order')
+        .order('id');
+    final subRows = await db
+        .from('subcategories')
+        .select('id, category_id, slug, name_ru')
+        .order('sort')
+        .order('id');
+    final subsByCat = <int, List<Map<String, dynamic>>>{};
+    for (final s in List<Map<String, dynamic>>.from(subRows)) {
+      final catId = s['category_id'] as int;
+      subsByCat.putIfAbsent(catId, () => []).add(s);
+    }
+    return _CatData(List<Map<String, dynamic>>.from(catRows), subsByCat);
   }
 
   /// Последние активные объявления из всех категорий: выводятся внизу экрана.
@@ -132,9 +179,64 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
     );
   }
 
+  void _openSub(Map<String, dynamic> parent, Map<String, dynamic> sub) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ListingsScreen(
+          categoryId: parent['id'] as int,
+          title: sub['name_ru'] as String,
+          carFilter: (parent['slug'] as String) == 'auto',
+          subcategoryId: sub['id'] as int,
+        ),
+      ),
+    );
+  }
+
   /// Плитки идут подряд по две в ряд. Если плиток нечётное число, последняя занимает всю ширину.
-  List<Widget> _buildTiles(List<Map<String, dynamic>> items) {
-    final bySlug = {for (final c in items) c['slug'] as String: c};
+  List<Widget> _pairs(List<Widget> tiles) {
+    final widgets = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      final hasSecond = i + 1 < tiles.length;
+      widgets.add(Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        child: Row(
+          children: [
+            Expanded(child: SizedBox(height: 60, child: tiles[i])),
+            if (hasSecond) ...[
+              const SizedBox(width: 8),
+              Expanded(child: SizedBox(height: 60, child: tiles[i + 1])),
+            ],
+          ],
+        ),
+      ));
+    }
+    return widgets;
+  }
+
+  Widget _header(Map<String, dynamic> c) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => _open(c),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  c['name_ru'] as String,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.title),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.arrow_circle_right_rounded, color: AppColors.title, size: 22),
+            ],
+          ),
+        ),
+      );
+
+  /// Разделы экрана: заголовок категории с её подкатегориями, либо одиночная плитка категории.
+  List<Widget> _buildSections(_CatData data) {
+    final bySlug = {for (final c in data.cats) c['slug'] as String: c};
     final ordered = <Map<String, dynamic>>[];
     final used = <String>{};
     for (final s in _order) {
@@ -144,31 +246,37 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
         used.add(s);
       }
     }
-    for (final c in items) {
+    for (final c in data.cats) {
       if (!used.contains(c['slug'] as String)) ordered.add(c);
     }
 
-    Widget tile(Map<String, dynamic> c) => SizedBox(
-          height: 60,
-          child: _Tile(cat: c, onTap: () => _open(c)),
-        );
-
     final widgets = <Widget>[];
-    for (var i = 0; i < ordered.length; i += 2) {
-      final hasSecond = i + 1 < ordered.length;
-      widgets.add(Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-        child: Row(
-          children: [
-            Expanded(child: tile(ordered[i])),
-            if (hasSecond) ...[
-              const SizedBox(width: 8),
-              Expanded(child: tile(ordered[i + 1])),
-            ],
-          ],
-        ),
-      ));
+    var plain = <Widget>[];
+    void flushPlain() {
+      widgets.addAll(_pairs(plain));
+      plain = [];
     }
+
+    for (final c in ordered) {
+      final slug = c['slug'] as String;
+      if (_hiddenSlugs.contains(slug)) continue;
+      final subs = data.subsByCat[c['id'] as int] ?? const <Map<String, dynamic>>[];
+      if (_groupedSlugs.contains(slug) && subs.isNotEmpty) {
+        flushPlain();
+        widgets.add(_header(c));
+        widgets.addAll(_pairs([
+          for (final s in subs)
+            _Tile(
+              cat: {'slug': slug, 'name_ru': s['name_ru']},
+              plain: true,
+              onTap: () => _openSub(c, s),
+            ),
+        ]));
+      } else {
+        plain.add(_Tile(cat: c, onTap: () => _open(c)));
+      }
+    }
+    flushPlain();
     return widgets;
   }
 
@@ -182,7 +290,7 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
         scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.title),title: const Text('Все категории')),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
+      body: FutureBuilder<_CatData>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
@@ -196,11 +304,11 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
               ),
             );
           }
-          final items = snapshot.data ?? [];
+          final data = snapshot.data ?? const _CatData([], {});
           return ListView(
             padding: const EdgeInsets.only(top: 12, bottom: 24),
             children: [
-              ..._buildTiles(items),
+              ..._buildSections(data),
               FutureBuilder<List<Map<String, dynamic>>>(
                 future: _listingsFuture,
                 builder: (context, snap) {
@@ -238,15 +346,19 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.cat, required this.onTap});
+  const _Tile({required this.cat, required this.onTap, this.plain = false});
 
   final Map<String, dynamic> cat;
   final VoidCallback onTap;
+
+  /// Подкатегория: только название, без 3D-иконки.
+  final bool plain;
 
   @override
   Widget build(BuildContext context) {
     final slug = cat['slug'] as String;
     final name = cat['name_ru'] as String;
+    final image = plain ? null : _imageForSlug(slug);
     return Material(
       color: const Color(0xFFEEF1F0),
       borderRadius: BorderRadius.circular(14),
@@ -269,13 +381,14 @@ class _Tile extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
-              right: 8,
-              bottom: 4,
-              child: _imageForSlug(slug) != null
-                  ? Image.asset(_imageForSlug(slug)!, width: 32, height: 32, fit: BoxFit.contain)
-                  : Icon(_iconForSlug(slug), color: AppColors.primary, size: 26),
-            ),
+            if (!plain)
+              Positioned(
+                right: 8,
+                bottom: 4,
+                child: image != null
+                    ? Image.asset(image, width: 32, height: 32, fit: BoxFit.contain)
+                    : Icon(_iconForSlug(slug), color: AppColors.primary, size: 26),
+              ),
           ],
         ),
       ),
