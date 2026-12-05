@@ -91,7 +91,7 @@ class _HomeTabState extends State<HomeTab> {
     final rows = await Supabase.instance.client
         .from('categories')
         .select('id, slug, name_ru, name_tj')
-        .order('id');
+        .order('sort_order').order('id');
     return List<Map<String, dynamic>>.from(rows);
   }
 

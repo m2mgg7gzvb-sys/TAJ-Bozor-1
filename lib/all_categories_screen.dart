@@ -104,7 +104,7 @@ class _AllCategoriesScreenState extends State<AllCategoriesScreen> {
     final rows = await Supabase.instance.client
         .from('categories')
         .select('id, slug, name_ru')
-        .order('id');
+        .order('sort_order').order('id');
     return List<Map<String, dynamic>>.from(rows);
   }
 

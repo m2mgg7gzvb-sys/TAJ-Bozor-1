@@ -339,7 +339,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       final rows = await Supabase.instance.client
           .from('categories')
           .select('id, slug, name_ru')
-          .order('id');
+          .order('sort_order').order('id');
       if (mounted) setState(() => _categories = List<Map<String, dynamic>>.from(rows));
     } catch (_) {
       // Список останется пустым, пользователь увидит подсказку.
