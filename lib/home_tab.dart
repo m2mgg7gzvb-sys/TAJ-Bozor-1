@@ -269,7 +269,7 @@ class _HomeTabState extends State<HomeTab> {
       return c == null ? null : _Cat(_catName(c), _iconFor(slug), c, image: _imageFor(slug));
     }
 
-    const first = ['real-estate', 'jobs'];
+    const first = ['real-estate', 'new-buildings', 'jobs'];
     const second = ['auto', 'electronics', 'services', 'home'];
     final row1 = <_Cat>[_Cat(tr('Все', 'Ҳама'), Icons.grid_view_rounded, null, image: 'assets/icons/all.png')];
     final row2 = <_Cat>[];
