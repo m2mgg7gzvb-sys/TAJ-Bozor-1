@@ -166,10 +166,12 @@ class _HomeTabState extends State<HomeTab> {
   static const _tileLabels = {
     'electronics': 'Элек-\nтроника',
     'jobs': 'Работа и\nподработка',
+    'appliances': 'Бытовая\nтехника',
   };
   static const _tgTileLabels = {
     'electronics': 'Электро-\nника',
     'jobs': 'Кор ва\nмузднон',
+    'appliances': 'Техникаи\nмаишӣ',
   };
 
   /// 3D-иконки категорий. Пока есть не для всех: остальные показываем Material-иконкой.
