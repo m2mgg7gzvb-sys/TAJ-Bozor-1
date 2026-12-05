@@ -317,6 +317,33 @@ class _AdminEditSheetState extends State<_AdminEditSheet> {
     }
   }
 
+  Future<void> _makeSuper() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('Сделать главным администратором?', 'Администратори асосӣ кунем?')),
+        content: Text(tr(
+          'Он сможет всё, включая управление администраторами. Вернуть обратно из приложения нельзя.',
+          'Ӯ ҳама чизро метавонад, аз ҷумла идоракунии администраторон. Аз барнома бармегардонда намешавад.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Отмена', 'Бекор'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Сделать', 'Кардан'))),
+        ],
+      ),
+    );
+    if (ok != true || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await Supabase.instance.client.rpc('admin_make_super_admin', params: {'p_user': widget.admin['id']});
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr('Не удалось сделать главным', 'Администратори асосӣ карда нашуд'))));
+    }
+  }
+
   Future<void> _revoke() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -420,6 +447,13 @@ class _AdminEditSheetState extends State<_AdminEditSheet> {
                   : Text(tr('Сохранить', 'Захира кардан')),
             ),
             const SizedBox(height: 8),
+            Center(
+              child: TextButton(
+                onPressed: _busy ? null : _makeSuper,
+                child: Text(tr('Сделать главным администратором', 'Администратори асосӣ кардан'),
+                    style: TextStyle(color: AppColors.primary)),
+              ),
+            ),
             Center(
               child: TextButton(
                 onPressed: _busy ? null : _revoke,
