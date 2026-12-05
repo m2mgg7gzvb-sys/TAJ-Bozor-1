@@ -19,6 +19,7 @@ const _order = [
   'auto',
   'real-estate',
   'services',
+  'construction',
   'jobs',
   'travel',
   'kids',
@@ -39,6 +40,7 @@ const _groupedSlugs = {
   'kids',
   'fashion',
   'hobby',
+  'construction',
 };
 
 /// Категории, которых нет на экране отдельно: их подкатегории показаны в другой категории.
