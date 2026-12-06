@@ -27,6 +27,22 @@ jobs:
           flutter pub get
           flutter create --platforms=android --org com.tajbozor --project-name tajbozor .
 
+      - name: Поставить иконку TAJ Bozor (как на витрине RuStore)
+        run: |
+          # Заменяем стандартную иконку Flutter на иконку приложения из репозитория.
+          # Adaptive-иконку (anydpi-v26) убираем, чтобы Android брал наши PNG во всех плотностях.
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          python3 -m pip install -q --break-system-packages pillow
+          python3 - <<'PY'
+          import pathlib
+          from PIL import Image
+          src = Image.open('assets/app_icon.png').convert('RGBA')
+          for name, size in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
+              out = pathlib.Path(f'android/app/src/main/res/mipmap-{name}')
+              out.mkdir(parents=True, exist_ok=True)
+              src.resize((size, size), Image.LANCZOS).save(out / 'ic_launcher.png')
+          PY
+
       - name: Настроить ID приложения, название и разрешения
         run: |
           python3 - <<'PY'
