@@ -296,6 +296,7 @@ class _SheetState extends State<_Sheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           GlassTabs(
+            light: true,
             labels: const ['Вход', 'Регистрация'],
             selected: _register ? 1 : 0,
             onChanged: (i) => setState(() => _register = i == 1),
@@ -303,7 +304,7 @@ class _SheetState extends State<_Sheet> {
           const SizedBox(height: 18),
           Text(
             _register ? 'Создать аккаунт' : 'Войти',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.ink),
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF0B1F1A)),
           ),
           const SizedBox(height: 4),
           Text(
@@ -311,7 +312,7 @@ class _SheetState extends State<_Sheet> {
                 ? 'Аккаунт создастся автоматически при первом входе'
                 : 'Войдите, чтобы публиковать объявления и писать продавцам',
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted, fontSize: 13),
+            style: const TextStyle(color: Color(0xFF5C6F68), fontSize: 13),
           ),
           const SizedBox(height: 10),
           // Тонкая зелёная линия-разделитель, как в макете.

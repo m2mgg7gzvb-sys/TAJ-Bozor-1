@@ -30,7 +30,10 @@ class GlowCard extends StatelessWidget {
 
 /// Переключатель в виде стеклянной капсулы: подсветка плавно переезжает на выбранную вкладку.
 class GlassTabs extends StatelessWidget {
-  const GlassTabs({required this.labels, required this.selected, required this.onChanged, this.icons});
+  const GlassTabs({required this.labels, required this.selected, required this.onChanged, this.icons, this.light = false});
+
+  /// Светлый вариант для белой карточки: не зависит от тёмной темы.
+  final bool light;
 
   final List<String> labels;
   final List<IconData>? icons;
@@ -40,10 +43,12 @@ class GlassTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = labels.length;
+    final surface = light ? Colors.white : AppColors.surface;
+    final ink = light ? const Color(0xFF0B1F1A) : AppColors.ink;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.85),
+        color: surface.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(color: AppColors.deep.withValues(alpha: 0.08), blurRadius: 14, offset: const Offset(0, 4)),
@@ -95,7 +100,7 @@ class GlassTabs extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
-                            color: i == selected ? AppColors.deep : AppColors.ink,
+                            color: i == selected ? AppColors.deep : ink,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -104,7 +109,7 @@ class GlassTabs extends StatelessWidget {
                                 Icon(
                                   icons![i],
                                   size: 18,
-                                  color: i == selected ? AppColors.deep : AppColors.ink,
+                                  color: i == selected ? AppColors.deep : ink,
                                 ),
                                 const SizedBox(width: 6),
                               ],
