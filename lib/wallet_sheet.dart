@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
 import 'green_button.dart';
+import 'card_number.dart';
 
 /// Баланс в TJS и пополнение. Онлайн-оплата пока не подключена: кнопка создаёт заявку,
 /// деньги появятся после подтверждения оплаты.
@@ -330,9 +331,12 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
             TextField(
               controller: _number,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              inputFormatters: [CardNumberFormatter()],
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
                 labelText: 'Номер карты',
                 hintText: '0000 0000 0000 0000',
+                errorText: cardNumberError(_number.text),
               ),
             ),
             const SizedBox(height: 10),
