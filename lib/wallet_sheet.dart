@@ -564,6 +564,18 @@ class _MethodTile extends StatelessWidget {
   final VoidCallback? onTap;
   final String? last4;
 
+  // Логотипы с тёмным текстом: в тёмной теме делаем их белыми, иначе они не читаются.
+  static const _whiteInDark = {'assets/wallet/visa.png', 'assets/payment_icons/alif_mobi.png'};
+
+  Widget _logo(String path) {
+    final img = Image.asset(path, fit: BoxFit.contain);
+    if (!darkMode.value || !_whiteInDark.contains(path)) return img;
+    return ColorFiltered(
+      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+      child: img,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -588,7 +600,7 @@ class _MethodTile extends StatelessWidget {
                 width: 64,
                 child: asset == null
                     ? Icon(Icons.add_rounded, color: AppColors.primary, size: 30)
-                    : Image.asset(asset!, fit: BoxFit.contain),
+                    : _logo(asset!),
               ),
               const SizedBox(height: 6),
               Text(
