@@ -319,6 +319,14 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
     super.dispose();
   }
 
+  // Кнопка активна, когда номер, срок и код введены корректно.
+  bool get _cardFormReady =>
+      _number.text.isNotEmpty &&
+      cardNumberError(_number.text) == null &&
+      _expiry.text.length == 5 &&
+      expiryError(_expiry.text) == null &&
+      _cvv.text.length >= 3;
+
   @override
   Widget build(BuildContext context) {
     // Форма прокручивается, а снизу есть отступ под клавиатуру, чтобы поля и кнопка не перекрывались.
@@ -342,6 +350,12 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
               decoration: InputDecoration(
                 hintText: '0000 0000 0000 0000',
                 errorText: cardNumberError(_number.text),
+                suffixIcon: _number.text.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(_number.clear),
+                      ),
               ),
             ),
             const SizedBox(height: 10),
@@ -351,7 +365,12 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
                   child: TextField(
                     controller: _expiry,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Срок (ММ/ГГ)'),
+                    inputFormatters: [ExpiryFormatter()],
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'ММ/ГГ',
+                      errorText: expiryError(_expiry.text),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -359,11 +378,20 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
                   child: TextField(
                     controller: _cvv,
                     keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
                     obscureText: true,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
                     decoration: const InputDecoration(hintText: 'Код 000'),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(Icons.lock_outline, size: 14, color: AppColors.primary),
+                const SizedBox(width: 6),
+                Text('Ваши данные надёжно защищены', style: TextStyle(color: AppColors.muted, fontSize: 12)),
               ],
             ),
             const SizedBox(height: 10),
@@ -375,7 +403,7 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
             const SizedBox(height: 16),
             GreenButton(
               // Кнопка активна только при корректном номере, но сохранение пока не работает.
-              onPressed: _number.text.isNotEmpty && cardNumberError(_number.text) == null
+              onPressed: _cardFormReady
                   ? () => setState(() => _hint = 'Сохранение пока не работает: подключим платёжный провайдер.')
                   : null,
               child: const Text('Привязать карту'),
