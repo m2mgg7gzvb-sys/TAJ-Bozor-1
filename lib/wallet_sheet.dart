@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
@@ -306,7 +307,7 @@ class _LinkCardSheet extends StatefulWidget {
 class _LinkCardSheetState extends State<_LinkCardSheet> {
   final _number = TextEditingController();
   final _expiry = TextEditingController();
-  final _holder = TextEditingController();
+  final _cvv = TextEditingController();
   // Подсказка под кнопкой: сохранение пока не подключено.
   String? _hint;
 
@@ -314,7 +315,7 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
   void dispose() {
     _number.dispose();
     _expiry.dispose();
-    _holder.dispose();
+    _cvv.dispose();
     super.dispose();
   }
 
@@ -331,13 +332,14 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
             Text('Привязать · ${widget.provider}',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 14),
+            Text('Номер карты', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+            const SizedBox(height: 6),
             TextField(
               controller: _number,
               keyboardType: TextInputType.number,
               inputFormatters: [CardNumberFormatter()],
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: 'Номер карты',
                 hintText: '0000 0000 0000 0000',
                 errorText: cardNumberError(_number.text),
               ),
@@ -355,9 +357,11 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: TextField(
-                    controller: _holder,
-                    textCapitalization: TextCapitalization.characters,
-                    decoration: const InputDecoration(labelText: 'Имя на карте'),
+                    controller: _cvv,
+                    keyboardType: TextInputType.number,
+                    obscureText: true,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+                    decoration: const InputDecoration(labelText: 'CVV / CVC'),
                   ),
                 ),
               ],
