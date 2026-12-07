@@ -24,7 +24,7 @@ const _methods = [
   ('Mastercard', 'assets/wallet/mastercard.png'),
   ('Душанбе Сити', 'assets/payment_icons/dushanbe_city.png'),
   ('Алиф Моби', 'assets/payment_icons/alif_mobi.png'),
-  ('Эсхата Онлайн', 'assets/payment_icons/eskhata.png'),
+  ('Эсхата Онлайн', 'assets/payment_icons/eskhata_icon.png'),
   ('МегаФон Лайф', 'assets/payment_icons/megafon_life.png'),
   ('Хумо Онлайн', 'assets/payment_icons/humo.png'),
 ];
