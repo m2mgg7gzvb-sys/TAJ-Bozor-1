@@ -45,6 +45,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
   String? _name;
   String? _avatarUrl;
   String? _listingTitle;
+  String? _listingId;
   final _photos = <XFile>[];
 
   @override
@@ -72,7 +73,20 @@ class _ReviewSheetState extends State<_ReviewSheet> {
           .eq('id', widget.conversationId)
           .maybeSingle();
       String? title;
-      final listingId = conv?['listing_id'] as String?;
+      String? listingId = conv?['listing_id'] as String?;
+      if (listingId == null) {
+        // Отзыв из профиля: берём последнее объявление из переписки с этим продавцом.
+        final me = _db.auth.currentUser!.id;
+        final last = await _db
+            .from('conversations')
+            .select('listing_id')
+            .or('and(buyer_id.eq.$me,seller_id.eq.${widget.sellerId}),and(buyer_id.eq.${widget.sellerId},seller_id.eq.$me)')
+            .not('listing_id', 'is', null)
+            .order('created_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        listingId = last?['listing_id'] as String?;
+      }
       if (listingId != null) {
         final l = await _db.from('listings').select('title').eq('id', listingId).maybeSingle();
         title = l?['title'] as String?;
@@ -82,6 +96,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
         _name = prof?['name'] as String?;
         _avatarUrl = prof?['avatar_url'] as String?;
         _listingTitle = title;
+        _listingId = listingId;
       });
     } catch (_) {
       // Без имени и объявления окно всё равно работает
@@ -107,6 +122,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
               'author_id': me,
               'rating': _rating,
               'body': _ctrl.text.trim(),
+              'listing_id': _listingId,
             },
             onConflict: 'reviewed_id,author_id',
           )
