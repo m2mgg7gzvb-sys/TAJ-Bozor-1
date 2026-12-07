@@ -320,9 +320,10 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // Форма прокручивается, а снизу есть отступ под клавиатуру, чтобы поля и кнопка не перекрывались.
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
