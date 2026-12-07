@@ -574,7 +574,8 @@ class _MethodTile extends StatelessWidget {
           width: 86,
           padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
           decoration: BoxDecoration(
-            color: Colors.white,
+            // В светлой теме плитка белая, в тёмной — тёмная, как остальные карточки приложения.
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.line),
           ),
@@ -597,7 +598,7 @@ class _MethodTile extends StatelessWidget {
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 11,
-                  color: const Color(0xFF0B1F1A),
+                  color: AppColors.ink,
                 ),
               ),
             ],
