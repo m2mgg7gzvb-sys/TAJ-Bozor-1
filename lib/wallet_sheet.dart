@@ -154,19 +154,20 @@ class _WalletSheetState extends State<_WalletSheet> {
         bottom: false,
         child: Stack(
           children: [
-            // Фон снизу: волна и силуэт города из макета.
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Image.asset(
-                    'assets/wallet/wallet_bg.png',
-                    width: double.infinity,
-                    fit: BoxFit.fitWidth,
+            // Фон снизу: волна и силуэт города из макета. В тёмной теме он не нужен — фон тёмный, как в приложении.
+            if (!darkMode.value)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Image.asset(
+                      'assets/wallet/wallet_bg.png',
+                      width: double.infinity,
+                      fit: BoxFit.fitWidth,
+                    ),
                   ),
                 ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: FutureBuilder<(int, List<Map<String, dynamic>>)>(
