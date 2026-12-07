@@ -307,6 +307,8 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
   final _number = TextEditingController();
   final _expiry = TextEditingController();
   final _holder = TextEditingController();
+  // Подсказка под кнопкой: сохранение пока не подключено.
+  String? _hint;
 
   @override
   void dispose() {
@@ -366,10 +368,17 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
               style: TextStyle(color: AppColors.muted, fontSize: 12),
             ),
             const SizedBox(height: 16),
-            const GreenButton(
-              onPressed: null,
-              child: Text('Привязать карту'),
+            GreenButton(
+              // Кнопка активна только при корректном номере, но сохранение пока не работает.
+              onPressed: _number.text.isNotEmpty && cardNumberError(_number.text) == null
+                  ? () => setState(() => _hint = 'Сохранение пока не работает: подключим платёжный провайдер.')
+                  : null,
+              child: const Text('Привязать карту'),
             ),
+            if (_hint != null) ...[
+              const SizedBox(height: 8),
+              Text(_hint!, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            ],
             const SizedBox(height: 4),
             TextButton(
               onPressed: () => Navigator.pop(context),
