@@ -361,7 +361,7 @@ class _LinkCardSheetState extends State<_LinkCardSheet> {
                     keyboardType: TextInputType.number,
                     obscureText: true,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-                    decoration: const InputDecoration(labelText: 'CVV / CVC'),
+                    decoration: const InputDecoration(hintText: 'Код 000'),
                   ),
                 ),
               ],
