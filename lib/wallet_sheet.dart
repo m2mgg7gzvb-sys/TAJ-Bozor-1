@@ -564,19 +564,14 @@ class _MethodTile extends StatelessWidget {
   final VoidCallback? onTap;
   final String? last4;
 
-  // В тёмной теме: Visa целиком белый; у «Алиф» белая только надпись (зелёная иконка остаётся).
+  // В тёмной теме у «Алиф» белая только надпись (зелёная иконка остаётся).
   static const _altInDark = {'assets/payment_icons/alif_mobi.png': 'assets/payment_icons/alif_mobi_white.png'};
 
   Widget _logo(String path) {
     if (darkMode.value && _altInDark.containsKey(path)) {
       return Image.asset(_altInDark[path]!, fit: BoxFit.contain);
     }
-    final img = Image.asset(path, fit: BoxFit.contain);
-    if (!darkMode.value || path != 'assets/wallet/visa.png') return img;
-    return ColorFiltered(
-      colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-      child: img,
-    );
+    return Image.asset(path, fit: BoxFit.contain);
   }
 
   @override
