@@ -6,7 +6,7 @@ String? cardNumberError(String raw) {
   final digits = raw.replaceAll(RegExp(r'\D'), '');
   if (digits.isEmpty) return null;
   if (digits.length < 16) return 'Номер введен не полностью';
-  return isLuhnValid(digits) ? null : 'Неправильный номер карты';
+  return isLuhnValid(digits) ? null : 'Проверьте, верно ли введён номер карты';
 }
 
 /// Алгоритм Луна: каждую вторую цифру справа удваиваем, из двузначного результата вычитаем 9,
@@ -38,6 +38,29 @@ class CardNumberFormatter extends TextInputFormatter {
       buf.write(clipped[i]);
     }
     final text = buf.toString();
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
+/// Срок действия «ММ/ГГ»: месяц от 01 до 12 и карта не просрочена. Пока введено не полностью — без ошибки.
+String? expiryError(String raw, {DateTime? now}) {
+  final digits = raw.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 4) return null;
+  final month = int.parse(digits.substring(0, 2));
+  final year = 2000 + int.parse(digits.substring(2, 4));
+  if (month < 1 || month > 12) return 'Проверьте срок действия';
+  final today = now ?? DateTime.now();
+  final expired = year < today.year || (year == today.year && month < today.month);
+  return expired ? 'Срок действия истёк' : null;
+}
+
+/// Ввод срока: только цифры, после двух цифр ставится «/».
+class ExpiryFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final clipped = digits.length > 4 ? digits.substring(0, 4) : digits;
+    final text = clipped.length > 2 ? '${clipped.substring(0, 2)}/${clipped.substring(2)}' : clipped;
     return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 }
