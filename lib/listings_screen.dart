@@ -10,6 +10,7 @@ import 'car_generations.dart';
 import 'location_helper.dart';
 import 'city_store.dart';
 import 'city_distance.dart';
+import 'other_cities_section.dart';
 import 'lang_store.dart';
 import 'ai_search.dart';
 import 'listing_card.dart';
@@ -500,48 +501,6 @@ class _ListingsScreenState extends State<ListingsScreen> {
         _future = _load();
         _othersFuture = _load(otherCities: true);
       });
-
-  /// Плашка «N объявлений в других городах» и список из других городов, от ближайших к дальним.
-  Widget _othersSection() {
-    return FutureBuilder<List<Map<String, dynamic>>>(
-      future: _othersFuture,
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) return const SizedBox.shrink();
-        final others = snap.data ?? const <Map<String, dynamic>>[];
-        if (others.isEmpty) return const SizedBox.shrink();
-        final n = others.length;
-        final countText = n >= 500 ? '500+' : '$n';
-        return Column(
-          children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
-              child: Text(
-                tr(
-                  '$countText объявлений в других городах — от ближайших к дальним',
-                  '$countText эълон дар шаҳрҳои дигар — аз наздиктарин то дуртарин',
-                ),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.title),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.66,
-                children: [for (final item in others) GlowCard(child: ListingCard(item: item))],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   /// Все значения фильтров экрана: их сохраняем в «Сохранённые поиски».
   Map<String, dynamic> _snapshot() => {
@@ -2820,7 +2779,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
                         children: [for (final item in items) GlowCard(child: ListingCard(item: item))],
                       ),
                     ),
-                    if (selectedCity.value != null) _othersSection(),
+                    if (selectedCity.value != null) OtherCitiesSection(future: _othersFuture),
                   ],
                 );
               },
