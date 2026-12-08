@@ -9,6 +9,7 @@ import 'car_catalog.dart';
 import 'car_generations.dart';
 import 'location_helper.dart';
 import 'city_store.dart';
+import 'city_distance.dart';
 import 'lang_store.dart';
 import 'ai_search.dart';
 import 'listing_card.dart';
@@ -97,6 +98,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
       k: (TextEditingController(), TextEditingController()),
   };
   late Future<List<Map<String, dynamic>>> _future;
+  late Future<List<Map<String, dynamic>>> _othersFuture = _loadOthers();
   List<Map<String, dynamic>> _lastItems = [];
   int? _count;
 
@@ -484,7 +486,70 @@ class _ListingsScreenState extends State<ListingsScreen> {
     return items;
   }
 
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() {
+        _future = _load();
+        _othersFuture = _loadOthers();
+      });
+
+  /// Объявления из других городов, когда выбран город. Ближе к выбранному — выше.
+  Future<List<Map<String, dynamic>>> _loadOthers() async {
+    final city = selectedCity.value;
+    if (city == null) return [];
+    final rows = await Supabase.instance.client
+        .from('listings')
+        .select(listingSelect)
+        .eq('status', 'active')
+        .neq('city', city)
+        .order('created_at', ascending: false)
+        .limit(500);
+    final items = List<Map<String, dynamic>>.from(rows);
+    int dist(Map<String, dynamic> i) => cityDistanceKm(city, (i['city'] as String?) ?? '') ?? 1 << 30;
+    items.sort((a, b) => dist(a).compareTo(dist(b)));
+    await attachSellerRatings(items);
+    return items;
+  }
+
+  /// Плашка «N объявлений в других городах» и список из других городов, от ближайших к дальним.
+  Widget _othersSection() {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _othersFuture,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) return const SizedBox.shrink();
+        final others = snap.data ?? const <Map<String, dynamic>>[];
+        if (others.isEmpty) return const SizedBox.shrink();
+        final n = others.length;
+        final countText = n >= 500 ? '500+' : '$n';
+        return Column(
+          children: [
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
+              child: Text(
+                tr(
+                  '$countText объявлений в других городах — от ближайших к дальним',
+                  '$countText эълон дар шаҳрҳои дигар — аз наздиктарин то дуртарин',
+                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.title),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 2,
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.66,
+                children: [for (final item in others) GlowCard(child: ListingCard(item: item))],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   /// Все значения фильтров экрана: их сохраняем в «Сохранённые поиски».
   Map<String, dynamic> _snapshot() => {
@@ -2745,7 +2810,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
                   );
                 }
                 final items = snapshot.data ?? [];
-                if (items.isEmpty) {
+                if (items.isEmpty && selectedCity.value == null) {
                   return Center(child: Text(tr('Ничего не найдено', 'Ҳеҷ чиз ёфт нашуд')));
                 }
                 return Column(
@@ -2763,6 +2828,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
                         children: [for (final item in items) GlowCard(child: ListingCard(item: item))],
                       ),
                     ),
+                    if (selectedCity.value != null) _othersSection(),
                   ],
                 );
               },
