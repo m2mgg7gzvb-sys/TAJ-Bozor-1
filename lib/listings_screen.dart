@@ -2768,7 +2768,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
                   children: [
                     if (items.length > 2) _newCarousel(items.take(10).toList()),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                       child: GridView.count(
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
