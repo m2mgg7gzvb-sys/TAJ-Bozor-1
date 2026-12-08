@@ -98,7 +98,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
       k: (TextEditingController(), TextEditingController()),
   };
   late Future<List<Map<String, dynamic>>> _future;
-  late Future<List<Map<String, dynamic>>> _othersFuture = _loadOthers();
+  late Future<List<Map<String, dynamic>>> _othersFuture;
   List<Map<String, dynamic>> _lastItems = [];
   int? _count;
 
@@ -153,6 +153,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
     if (widget.categoryId == 2 && _subcatId == null) _techFilters['deal'] = 'Купить';
     if (widget.savedFilters != null) _applySnapshot(widget.savedFilters!);
     _future = _load();
+    _othersFuture = _load(otherCities: true);
     selectedCity.addListener(_reload);
   }
 
@@ -185,7 +186,8 @@ class _ListingsScreenState extends State<ListingsScreen> {
   Map<String, Map<String, List<String>>> get _catalog =>
       widget.subcategoryId == motoSubcategoryId ? motoCatalog : carCatalog;
 
-  Future<List<Map<String, dynamic>>> _load() async {
+  /// otherCities: объявления из других городов с теми же фильтрами, ближе к выбранному — выше.
+  Future<List<Map<String, dynamic>>> _load({bool otherCities = false}) async {
     if (BlockStore.ids.value.isEmpty) await BlockStore.load();
     var query = Supabase.instance.client
         .from('listings')
@@ -209,8 +211,9 @@ class _ListingsScreenState extends State<ListingsScreen> {
       query = query.eq('subcategory_id', _subcatId!);
     }
     final city = selectedCity.value;
+    if (otherCities && city == null) return [];
     if (city != null) {
-      query = query.eq('city', city);
+      query = otherCities ? query.neq('city', city) : query.eq('city', city);
     }
     final variants = searchVariants(_searchCtrl.text);
     final rank = <String, int>{};
@@ -229,7 +232,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
         }
       }
       if (ids.isEmpty) {
-        if (mounted) setState(() => _count = 0);
+        if (mounted && !otherCities) setState(() => _count = 0);
         return [];
       }
       for (var i = 0; i < ids.length; i++) {
@@ -329,7 +332,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
       'year' => ('details->>year', false),
       _ => ('created_at', false),
     };
-    final rows = await query.order(order.$1, ascending: order.$2).limit(100);
+    final rows = await query.order(order.$1, ascending: order.$2).limit(otherCities ? 500 : 100);
     final items = List<Map<String, dynamic>>.from(rows);
     await attachSellerRatings(items);
     if (_isTech) {
@@ -481,6 +484,13 @@ class _ListingsScreenState extends State<ListingsScreen> {
       // При поиске сначала самые похожие на запрос.
       items.sort((a, b) => (rank[a['id']] ?? 1 << 30).compareTo(rank[b['id']] ?? 1 << 30));
     }
+    if (otherCities) {
+      // Другие города: сначала ближайшие к выбранному.
+      final from = selectedCity.value!;
+      int dist(Map<String, dynamic> i) => cityDistanceKm(from, (i['city'] as String?) ?? '') ?? 1 << 30;
+      items.sort((a, b) => dist(a).compareTo(dist(b)));
+      return items;
+    }
     if (mounted) setState(() => _count = items.length);
     _lastItems = items;
     return items;
@@ -488,26 +498,8 @@ class _ListingsScreenState extends State<ListingsScreen> {
 
   void _reload() => setState(() {
         _future = _load();
-        _othersFuture = _loadOthers();
+        _othersFuture = _load(otherCities: true);
       });
-
-  /// Объявления из других городов, когда выбран город. Ближе к выбранному — выше.
-  Future<List<Map<String, dynamic>>> _loadOthers() async {
-    final city = selectedCity.value;
-    if (city == null) return [];
-    final rows = await Supabase.instance.client
-        .from('listings')
-        .select(listingSelect)
-        .eq('status', 'active')
-        .neq('city', city)
-        .order('created_at', ascending: false)
-        .limit(500);
-    final items = List<Map<String, dynamic>>.from(rows);
-    int dist(Map<String, dynamic> i) => cityDistanceKm(city, (i['city'] as String?) ?? '') ?? 1 << 30;
-    items.sort((a, b) => dist(a).compareTo(dist(b)));
-    await attachSellerRatings(items);
-    return items;
-  }
 
   /// Плашка «N объявлений в других городах» и список из других городов, от ближайших к дальним.
   Widget _othersSection() {
