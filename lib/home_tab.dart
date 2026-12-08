@@ -11,6 +11,7 @@ import 'listing_card.dart';
 import 'listing_utils.dart';
 import 'lang_store.dart';
 import 'listings_screen.dart';
+import 'other_cities_section.dart';
 import 'nav_state.dart';
 import 'frosted_glass.dart';
 import 'promote_sheet.dart';
@@ -44,11 +45,13 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   late Future<List<Map<String, dynamic>>> _listings;
   late Future<List<Map<String, dynamic>>> _categories;
+  late Future<List<Map<String, dynamic>>> _others;
 
   @override
   void initState() {
     super.initState();
     _listings = _loadListings();
+    _others = loadOtherCities(selectedCity.value);
     _categories = _loadCategories();
     selectedCity.addListener(_onCityChanged);
     loadSelectedCity();
@@ -98,6 +101,7 @@ class _HomeTabState extends State<HomeTab> {
   Future<void> _refresh() async {
     setState(() {
       _listings = _loadListings();
+      _others = loadOtherCities(selectedCity.value);
       _categories = _loadCategories();
     });
     try {
@@ -492,24 +496,25 @@ class _HomeTabState extends State<HomeTab> {
                   );
                 }
                 final items = snapshot.data ?? [];
-                if (items.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Center(child: Text(tr('Объявлений пока нет', 'Ҳоло эълон нест'))),
-                  );
-                }
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: GridView.count(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.66,
-                    children: [for (final item in items) ListingCard(item: item)],
-                  ),
-                );
+                final grid = items.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(child: Text(tr('Объявлений пока нет', 'Ҳоло эълон нест'))),
+                      )
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: GridView.count(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 0.66,
+                          children: [for (final item in items) ListingCard(item: item)],
+                        ),
+                      );
+                if (selectedCity.value == null) return grid;
+                return Column(children: [grid, OtherCitiesSection(future: _others)]);
               },
             ),
                         ],
