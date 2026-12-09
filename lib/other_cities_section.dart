@@ -58,19 +58,37 @@ class OtherCitiesSection extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.66,
-                children: [for (final item in others) GlowCard(child: ListingCard(item: item))],
-              ),
+              child: TwoColumnGrid(children: [for (final item in others) GlowCard(child: ListingCard(item: item))]),
             ),
           ],
         );
       },
     );
+  }
+}
+
+/// Сетка из двух колонок на обычном Row: высота карточки = ширина / 0.66, без GridView.
+class TwoColumnGrid extends StatelessWidget {
+  const TwoColumnGrid({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < children.length; i += 2) {
+      final a = children[i];
+      final b = i + 1 < children.length ? children[i + 1] : null;
+      if (rows.isNotEmpty) rows.add(const SizedBox(height: 8));
+      rows.add(Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: AspectRatio(aspectRatio: 0.66, child: a)),
+          const SizedBox(width: 8),
+          Expanded(child: b == null ? const SizedBox.shrink() : AspectRatio(aspectRatio: 0.66, child: b)),
+        ],
+      ));
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: rows);
   }
 }
