@@ -46,29 +46,41 @@ class OtherCitiesSection extends StatelessWidget {
           children: [
             Container(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-              padding: const EdgeInsets.all(14),
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.deep, AppColors.primary],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
                 borderRadius: BorderRadius.circular(20),
+                image: const DecorationImage(image: AssetImage('assets/banners/others_bg.png'), fit: BoxFit.cover),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_on, color: Color(0xFFEA4335), size: 26),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      tr(
-                        '$countText объявлений в других городах — от ближайших к дальним',
-                        '$countText эълон дар шаҳрҳои дигар — аз наздиктарин то дуртарин',
+              child: AspectRatio(
+                aspectRatio: 3,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: 0.6,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 18),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr('$countText объявлений', '$countText эълон'),
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.1, color: Colors.white),
+                          ),
+                          Text(
+                            tr('в других городах', 'дар шаҳрҳои дигар'),
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.1, color: Colors.white),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            tr('от ближайших к дальним', 'аз наздиктарин то дуртарин'),
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.white70),
+                          ),
+                        ],
                       ),
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
             Padding(
