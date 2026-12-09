@@ -56,7 +56,7 @@ class OtherCitiesSection extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [AppColors.deep.withValues(alpha: 0.45), AppColors.deep.withValues(alpha: 0)],
+                  colors: [AppColors.primary.withValues(alpha: 0.4), AppColors.primary.withValues(alpha: 0)],
                 ),
               ),
               child: AspectRatio(
