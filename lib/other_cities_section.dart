@@ -51,6 +51,14 @@ class OtherCitiesSection extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 image: const DecorationImage(image: AssetImage('assets/banners/others_bg.png'), fit: BoxFit.cover),
               ),
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppColors.deep.withValues(alpha: 0.45), AppColors.deep.withValues(alpha: 0)],
+                ),
+              ),
               child: AspectRatio(
                 aspectRatio: 3,
                 child: Align(
