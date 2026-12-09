@@ -45,7 +45,7 @@ class OtherCitiesSection extends StatelessWidget {
         return Column(
           children: [
             Container(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
               child: Text(
