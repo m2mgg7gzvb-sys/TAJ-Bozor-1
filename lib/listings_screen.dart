@@ -2769,15 +2769,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
                     if (items.length > 2) _newCarousel(items.take(10).toList()),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 0.66,
-                        children: [for (final item in items) GlowCard(child: ListingCard(item: item))],
-                      ),
+                      child: TwoColumnGrid(children: [for (final item in items) GlowCard(child: ListingCard(item: item))]),
                     ),
                     if (selectedCity.value != null) OtherCitiesSection(future: _othersFuture),
                   ],

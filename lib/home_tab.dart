@@ -503,15 +503,7 @@ class _HomeTabState extends State<HomeTab> {
                       )
                     : Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: GridView.count(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 8,
-                          crossAxisSpacing: 8,
-                          childAspectRatio: 0.66,
-                          children: [for (final item in items) ListingCard(item: item)],
-                        ),
+                        child: TwoColumnGrid(children: [for (final item in items) ListingCard(item: item)]),
                       );
                 if (selectedCity.value == null) return grid;
                 return Column(children: [grid, OtherCitiesSection(future: _others)]);
