@@ -47,13 +47,28 @@ class OtherCitiesSection extends StatelessWidget {
             Container(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(14)),
-              child: Text(
-                tr(
-                  '$countText объявлений в других городах — от ближайших к дальним',
-                  '$countText эълон дар шаҳрҳои дигар — аз наздиктарин то дуртарин',
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.deep, AppColors.primary],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
                 ),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.title),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.location_on, color: Color(0xFFEA4335), size: 26),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      tr(
+                        '$countText объявлений в других городах — от ближайших к дальним',
+                        '$countText эълон дар шаҳрҳои дигар — аз наздиктарин то дуртарин',
+                      ),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(
