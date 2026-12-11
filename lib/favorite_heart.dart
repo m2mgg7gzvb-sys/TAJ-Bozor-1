@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 
 import 'favorites_store.dart';
 import 'login_sheet.dart';
@@ -48,7 +49,7 @@ class _FavoriteHeartState extends State<FavoriteHeart> with SingleTickerProvider
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
+    showTajToast(
       SnackBar(
         content: Text(error ?? (wasFav ? 'Убрано из избранного' : 'Добавлено в избранное')),
         duration: const Duration(seconds: 2),

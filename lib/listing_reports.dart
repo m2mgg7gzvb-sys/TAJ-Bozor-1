@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_log.dart';
@@ -35,15 +36,14 @@ Future<void> showReportDialog(BuildContext context, String listingId) async {
     ),
   );
   if (reason == null || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
   try {
     await Supabase.instance.client.from('listing_reports').insert({
       'listing_id': listingId,
       'reason': reason,
     });
-    messenger.showSnackBar(const SnackBar(content: Text('Спасибо, жалоба отправлена администрации')));
+    showTajToast(const SnackBar(content: Text('Спасибо, жалоба отправлена администрации')));
   } catch (_) {
-    messenger.showSnackBar(const SnackBar(content: Text('Не удалось отправить жалобу')));
+    showTajToast(const SnackBar(content: Text('Не удалось отправить жалобу')));
   }
 }
 
@@ -107,7 +107,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           const SnackBar(content: Text('Объявление удалено или недоступно')),
         );
       }
@@ -118,7 +118,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Future<void> _writeReporter(Map<String, dynamic> report) async {
     final reporterId = report['reporter_id'] as String?;
     if (reporterId == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final found = await _db
           .from('conversations')
@@ -143,7 +142,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         MaterialPageRoute(builder: (_) => ChatScreen(conversationId: id, title: name)),
       );
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Не удалось открыть чат с заявителем')));
+      showTajToast(const SnackBar(content: Text('Не удалось открыть чат с заявителем')));
     }
   }
 
@@ -164,9 +163,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       );
       await _closeReport(report['id'] as String);
       _reload();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Объявление заблокировано')));
+      if (mounted) showTajToast(const SnackBar(content: Text('Объявление заблокировано')));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось заблокировать')));
+      if (mounted) showTajToast(const SnackBar(content: Text('Не удалось заблокировать')));
     }
   }
 
@@ -179,7 +178,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       });
       _reload();
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось закрыть жалобу')));
+      if (mounted) showTajToast(const SnackBar(content: Text('Не удалось закрыть жалобу')));
     }
   }
 

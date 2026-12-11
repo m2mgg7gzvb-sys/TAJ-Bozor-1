@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'listing_detail_screen.dart';
@@ -36,10 +37,10 @@ class _ModerationScreenState extends State<ModerationScreen> {
     try {
       await adminSetStatus(listingId: id, status: status, action: action, note: note);
       _reload();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      if (mounted) showTajToast(SnackBar(content: Text(message)));
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           const SnackBar(content: Text('Не удалось сохранить решение')),
         );
       }

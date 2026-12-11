@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 
 import 'city_distance.dart';
 import 'fallback_photo.dart';
@@ -20,7 +21,7 @@ class ListingCard extends StatelessWidget {
   Future<void> _toggleFav(BuildContext context) async {
     final error = await FavoritesStore.toggle(item['id'] as String);
     if (error != null && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+      showTajToast(SnackBar(content: Text(error)));
     }
   }
 

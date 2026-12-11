@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 
 import 'dart:typed_data';
 
@@ -311,7 +312,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) setState(_startStream);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось присоединиться к чату', 'Ба гуфтугӯ пайваст шудан муяссар нашуд'))),
       );
     }
@@ -356,7 +357,7 @@ class _ChatScreenState extends State<ChatScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось открыть поддержку', 'Кушодани дастгирӣ муяссар нашуд'))),
       );
     }
@@ -421,7 +422,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (!ok) ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось открыть $name', 'Кушодани $name муяссар нашуд'))),
       );
     }
@@ -535,7 +536,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (!sent || !mounted) return;
     setState(() => _showReview = false);
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTajToast(
       SnackBar(content: Text(tr('Спасибо за отзыв!', 'Ташаккур барои бознигарӣ!'))),
     );
   }
@@ -709,7 +710,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }, onConflict: 'user_id,conversation_id');
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось сохранить', 'Нигоҳ дошта нашуд'))),
       );
     }
@@ -888,7 +889,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final nowBlocked = await BlockStore.toggle(id);
     if (!mounted) return;
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    showTajToast(SnackBar(
       content: Text(nowBlocked
           ? tr('Собеседник заблокирован', 'Суҳбатдош баста шуд')
           : tr('Блокировка снята', 'Баст бекор шуд')),
@@ -899,7 +900,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _sending) return;
     if (_blocked) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      showTajToast(SnackBar(
         content: Text(tr('Снимите блокировку, чтобы писать собеседнику',
             'Барои навиштан ба суҳбатдош баст бекор кунед')),
       ));
@@ -916,7 +917,7 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       if (mounted) {
         final limited = '$e'.contains('rate_limited');
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           SnackBar(
             content: Text(limited
                 ? tr('Слишком много сообщений, подождите минуту', 'Паёмҳо зиёданд, як дақиқа интизор шавед')
@@ -960,7 +961,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final bytes = await file.readAsBytes();
     if (bytes.length > 10 * 1024 * 1024) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Фото больше 10 МБ', 'Акс аз 10 МБ зиёд аст'))));
+        showTajToast(SnackBar(content: Text(tr('Фото больше 10 МБ', 'Акс аз 10 МБ зиёд аст'))));
       }
       return;
     }
@@ -984,7 +985,7 @@ class _ChatScreenState extends State<ChatScreen> {
       });
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           SnackBar(content: Text(tr('Не удалось отправить фото', 'Фиристодани акс муяссар нашуд'))),
         );
       }
@@ -999,7 +1000,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Duration _recElapsed = Duration.zero;
 
   void _snack(String text) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    if (mounted) showTajToast(SnackBar(content: Text(text)));
   }
 
   /// Загружает вложение в закрытое хранилище и отправляет сообщение с ним.
@@ -1149,13 +1150,13 @@ class _ChatScreenState extends State<ChatScreen> {
     if (c == null || me == null) return;
     final otherId = me == c['buyer_id'] ? c['seller_id'] : c['buyer_id'];
     if (otherId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Собеседник не найден', 'Суҳбатдош ёфт нашуд'))));
+      showTajToast(SnackBar(content: Text(tr('Собеседник не найден', 'Суҳбатдош ёфт нашуд'))));
       return;
     }
     final channel = pairChannel(me, otherId as String);
     inviteToCall(calleeId: otherId, channel: channel).then((ok) {
       if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        showTajToast(SnackBar(
           content: Text(tr('Собеседник не получил уведомление о звонке. Попросите его открыть приложение', 'Суҳбатдош огоҳии занг нагирифт. Аз ӯ хоҳиш кунед, ки барномаро кушояд')),
         ));
       }
@@ -1178,7 +1179,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (c == null || me == null) return;
     final otherId = me == c['buyer_id'] ? c['seller_id'] : c['buyer_id'];
     if (otherId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Собеседник не найден', 'Суҳбатдош ёфт нашуд'))));
+      showTajToast(SnackBar(content: Text(tr('Собеседник не найден', 'Суҳбатдош ёфт нашуд'))));
       return;
     }
     final p = await Supabase.instance.client
@@ -1189,14 +1190,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final phone = p?['phone'] as String?;
     if (!mounted) return;
     if (phone == null || phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Номер собеседника пока не указан', 'Рақами суҳбатдош ҳанӯз нишон дода нашудааст'))),
       );
       return;
     }
     final ok = await launchUrl(Uri(scheme: 'tel', path: phone));
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось открыть звонок', 'Кушодани занг муяссар нашуд'))),
       );
     }
@@ -1214,13 +1215,13 @@ class _ChatScreenState extends State<ChatScreen> {
         Navigator.of(context).pop();
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Обращение: на помощи', 'Муроҷиат: ба кумак'))),
       );
     } catch (e) {
       if (!mounted) return;
       final reason = e is PostgrestException ? ': ${e.message}' : '';
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось изменить статус$reason', 'Иваз кардани ҳолат муяссар нашуд$reason'))),
       );
     }
@@ -1400,7 +1401,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           onPressed: () {
                             Clipboard.setData(ClipboardData(text: '${_conv!['public_id']}'));
                             Navigator.of(menuContext).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            showTajToast(SnackBar(
                               content: Text(tr('ID чата скопирован', 'ID-и гуфтугӯ нусхабардорӣ шуд')),
                             ));
                           },

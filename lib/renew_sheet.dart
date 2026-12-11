@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'green_button.dart';
@@ -67,13 +68,13 @@ class _RenewSheetState extends State<_RenewSheet> {
         if (wasExpired || widget.publish) 'status': 'active',
       }).eq('id', widget.item['id'] as String);
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      showTajToast(SnackBar(
           content: Text(widget.publish ? 'Объявление опубликовано на $days дней' : 'Срок продлён на $days дней')));
       widget.onDone();
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Не удалось продлить')));
+      showTajToast(const SnackBar(content: Text('Не удалось продлить')));
     }
   }
 

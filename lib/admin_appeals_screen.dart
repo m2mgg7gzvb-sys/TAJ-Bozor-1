@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -61,7 +62,7 @@ class _AdminAppealsScreenState extends State<AdminAppealsScreen> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showTajToast(SnackBar(content: Text(text)));
   }
 
   Future<void> _reject(String appealId) async {

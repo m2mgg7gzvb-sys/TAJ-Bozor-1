@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'compare_screen.dart';
@@ -134,7 +135,7 @@ height: 50,
       if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           const SnackBar(content: Text('Не удалось сохранить заметку')),
         );
       }

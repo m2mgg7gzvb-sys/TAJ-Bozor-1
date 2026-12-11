@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -160,7 +161,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     fill(_cityCtrl, 'city');
     fill(_addressCtrl, 'address');
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTajToast(
       const SnackBar(content: Text('Восстановлен черновик')),
     );
   }
@@ -175,7 +176,7 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
       'address': _addressCtrl.text,
     });
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTajToast(
       SnackBar(content: Text(ok ? 'Черновик сохранён' : 'Не удалось сохранить черновик')),
     );
   }

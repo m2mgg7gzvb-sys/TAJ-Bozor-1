@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:flutter/services.dart';
 
 import 'theme.dart';
@@ -25,7 +26,7 @@ class CopyIdLine extends StatelessWidget {
           onTap: () async {
             await Clipboard.setData(ClipboardData(text: id));
             if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
+            showTajToast(
               const SnackBar(content: Text('ID скопирован'), duration: Duration(seconds: 2)),
             );
           },

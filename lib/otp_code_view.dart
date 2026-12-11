@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -121,7 +122,7 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
     final err = await widget.onResend();
     if (!mounted) return;
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      showTajToast(SnackBar(content: Text(err)));
     } else {
       _startCooldown();
     }

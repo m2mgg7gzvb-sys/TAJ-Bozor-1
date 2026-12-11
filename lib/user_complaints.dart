@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'glass_widgets.dart';
@@ -37,18 +38,17 @@ Future<void> showUserComplaintDialog(BuildContext context, String userId) async 
     ),
   );
   if (reason == null || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
   try {
     await Supabase.instance.client.from('complaints').insert({
       'reporter_id': Supabase.instance.client.auth.currentUser!.id,
       'target_user_id': userId,
       'reason': reason,
     });
-    messenger.showSnackBar(SnackBar(
+    showTajToast(SnackBar(
       content: Text(tr('Спасибо, жалоба отправлена администрации', 'Ташаккур, шикоят ба маъмурият фиристода шуд')),
     ));
   } catch (_) {
-    messenger.showSnackBar(SnackBar(
+    showTajToast(SnackBar(
       content: Text(tr('Не удалось отправить жалобу', 'Фиристодани шикоят муяссар нашуд')),
     ));
   }
@@ -92,7 +92,7 @@ class _UserComplaintsScreenState extends State<UserComplaintsScreen> {
       _reload();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Не удалось закрыть жалобу', 'Пӯшидани шикоят муяссар нашуд'))));
+        showTajToast(SnackBar(content: Text(tr('Не удалось закрыть жалобу', 'Пӯшидани шикоят муяссар нашуд'))));
       }
     }
   }

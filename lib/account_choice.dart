@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -45,7 +46,7 @@ Future<void> maybeShowAccountChoice(BuildContext context) async {
   } catch (e) {
     // Если переключение не удалось, остаёмся в текущем аккаунте и показываем причину
     if (context.mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      showTajToast(
         SnackBar(content: Text('Не удалось войти в другой аккаунт: $e')),
       );
     }

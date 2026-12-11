@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
@@ -98,7 +99,7 @@ class _CreditApplicationScreenState extends State<CreditApplicationScreen> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showTajToast(SnackBar(content: Text(text)));
   }
 
   Future<void> _send() async {

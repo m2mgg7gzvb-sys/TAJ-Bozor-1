@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -127,17 +128,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   /// Действие админа через защищённую функцию в базе; после — перечитываем профиль.
   Future<void> _adminCall(String fn, Map<String, dynamic> params, String ok) async {
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final res = await _db.rpc(fn, params: params);
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(
+      showTajToast(SnackBar(
         content: Text(res is int ? '$ok: $res' : ok),
       ));
       setState(() => _future = _load());
     } catch (_) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(tr('Действие не выполнено', 'Амал иҷро нашуд'))));
+      showTajToast(SnackBar(content: Text(tr('Действие не выполнено', 'Амал иҷро нашуд'))));
     }
   }
 
@@ -228,14 +228,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   /// Звонок по телефону пользователя (как в объявлении).
   Future<void> _callSeller(String phone) async {
-    final messenger = ScaffoldMessenger.of(context);
     if (phone.trim().isEmpty) {
-      messenger.showSnackBar(SnackBar(content: Text(tr('Номер пока не указан', 'Рақам ҳанӯз нишон дода нашудааст'))));
+      showTajToast(SnackBar(content: Text(tr('Номер пока не указан', 'Рақам ҳанӯз нишон дода нашудааст'))));
       return;
     }
     final ok = await launchUrl(Uri(scheme: 'tel', path: phone.trim()));
     if (!ok && mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(tr('Не удалось открыть звонок', 'Кушодани занг муяссар нашуд'))));
+      showTajToast(SnackBar(content: Text(tr('Не удалось открыть звонок', 'Кушодани занг муяссар нашуд'))));
     }
   }
 
@@ -249,7 +248,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось открыть переписку', 'Кушодани мактубот муяссар нашуд'))),
       );
     }
@@ -295,7 +294,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   onPressed: () async {
                     final nowBlocked = await BlockStore.toggle(widget.userId);
                     if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    showTajToast(SnackBar(
                       content: Text(nowBlocked
                           ? tr('Пользователь заблокирован: его объявления скрыты из поиска', 'Корбар баста шуд: эълонҳояш аз ҷустуҷӯ пинҳон шуданд')
                           : tr('Блокировка снята', 'Баст бекор шуд')),

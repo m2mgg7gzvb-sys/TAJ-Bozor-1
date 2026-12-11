@@ -1,4 +1,5 @@
 import 'lang_store.dart';
+import 'taj_toast.dart';
 import 'package:flutter/material.dart';
 
 import 'create_listing_screen.dart';
@@ -92,7 +93,7 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
     setState(_selected.clear);
     _reload();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('$message: $done из ${ids.length}', '$message: $done аз ${ids.length}'))),
       );
     }
@@ -103,10 +104,10 @@ class _AdminListingsScreenState extends State<AdminListingsScreen> {
     try {
       await adminSetStatus(listingId: id, status: status, action: action, note: note);
       _reload();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      if (mounted) showTajToast(SnackBar(content: Text(message)));
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           SnackBar(content: Text(tr('Не удалось сохранить изменение', 'Захира кардани тағйирот муяссар нашуд'))),
         );
       }

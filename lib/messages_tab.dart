@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'chat_screen.dart';
@@ -197,7 +198,7 @@ class _MessagesTabState extends State<MessagesTab> {
     } catch (e) {
       if (!mounted) return;
       final reason = e is PostgrestException ? ': ${e.message}' : '';
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text('Не удалось открыть чат поддержки$reason')),
       );
     }

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -147,7 +148,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _sending = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         const SnackBar(content: Text('Не удалось отправить отзыв')),
       );
     }

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -668,7 +669,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
     final pos = await currentPosition();
     if (!mounted) return;
     if (pos == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      showTajToast(const SnackBar(
         content: Text('Разрешите доступ к геолокации, чтобы искать рядом'),
       ));
       return;
@@ -834,7 +835,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
             if (!mounted) return;
             setState(() {});
             if (!on && !signedIn) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              showTajToast(const SnackBar(
                 content: Text('Войдите в аккаунт, чтобы получать уведомления о новых объявлениях'),
               ));
             }
@@ -2489,7 +2490,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
                         if (o.$1 == 'nearby') {
                           final pos = await currentPosition();
                           if (pos == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                            showTajToast(const SnackBar(
                               content: Text('Разрешите доступ к геолокации, чтобы сортировать по расстоянию'),
                             ));
                             return;

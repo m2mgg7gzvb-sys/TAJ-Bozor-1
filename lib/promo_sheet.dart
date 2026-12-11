@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'green_button.dart';
@@ -55,7 +56,7 @@ class _PromoSheetState extends State<_PromoSheet> {
       final map = Map<String, dynamic>.from(res as Map);
       final value = map['reward_value'];
       Navigator.of(context).pop();
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      showTajToast(SnackBar(
         content: Text('Промокод активирован: +$value TJS на баланс'),
       ));
     } catch (e) {

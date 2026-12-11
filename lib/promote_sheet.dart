@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -97,14 +98,14 @@ class _PromoteSheetState extends State<_PromoteSheet> {
       });
       if (!mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+      showTajToast(const SnackBar(
         content: Text('TOP включён. Деньги списаны с баланса.'),
       ));
     } catch (e) {
       if (!mounted) return;
       setState(() => _paying = false);
       final insufficient = e.toString().contains('insufficient balance');
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      showTajToast(SnackBar(
         content: Text(insufficient
             ? 'Не хватает денег на балансе. Пополните баланс в профиле.'
             : 'Не удалось включить TOP. Попробуйте ещё раз.'),
@@ -310,14 +311,14 @@ class _TopPickSheetState extends State<_TopPickSheet> {
       });
       if (!mounted) return;
       Navigator.of(context).pop();
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+      showTajToast(const SnackBar(
         content: Text('TOP включён. Деньги списаны с баланса.'),
       ));
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
       final insufficient = e.toString().contains('insufficient balance');
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      showTajToast(SnackBar(
         content: Text(insufficient
             ? 'Не хватает денег на балансе. Пополните баланс в профиле.'
             : 'Не удалось включить TOP. Попробуйте ещё раз.'),

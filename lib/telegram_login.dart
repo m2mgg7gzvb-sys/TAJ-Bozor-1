@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -124,7 +125,6 @@ Future<void> resumeTelegramLogin(BuildContext context) async {
       continue;
     }
     _polling = true;
-    final messenger = ScaffoldMessenger.maybeOf(context);
     var cancelled = false;
     var dialogOpen = true;
     showDialog<void>(
@@ -146,7 +146,7 @@ Future<void> resumeTelegramLogin(BuildContext context) async {
     _polling = false;
     await _clearPending(key);
     if (error == 'expired') {
-      messenger?.showSnackBar(const SnackBar(
+      showTajToast(const SnackBar(
         content: Text('Ссылка устарела. Начните вход заново'),
       ));
     }
@@ -272,7 +272,6 @@ Future<void> _startMessengerLogin(
 }) async {
   if (!linkMode) await rememberAuthIntent(register: register);
   final client = Supabase.instance.client;
-  final messenger = ScaffoldMessenger.of(context);
 
   String nonce;
   Map<String, dynamic> data;
@@ -284,14 +283,14 @@ Future<void> _startMessengerLogin(
     data = res.data as Map<String, dynamic>;
     nonce = data['nonce'] as String;
   } on FunctionException catch (e) {
-    messenger.showSnackBar(SnackBar(
+    showTajToast(SnackBar(
       content: Text(e.status == 503
           ? 'Вход через WhatsApp скоро появится'
           : 'Не удалось начать вход'),
     ));
     return;
   } catch (_) {
-    messenger.showSnackBar(const SnackBar(content: Text('Не удалось начать вход')));
+    showTajToast(const SnackBar(content: Text('Не удалось начать вход')));
     return;
   }
 
@@ -390,16 +389,16 @@ Future<void> _startMessengerLogin(
         tokenHash: picked['token_hash'] as String,
       );
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Не удалось войти в выбранный аккаунт')));
+      showTajToast(const SnackBar(content: Text('Не удалось войти в выбранный аккаунт')));
     }
     return;
   }
   if (error == 'cancelled') return;
   if (error == null) {
-    if (linkMode) messenger.showSnackBar(const SnackBar(content: Text('Telegram привязан')));
+    if (linkMode) showTajToast(const SnackBar(content: Text('Telegram привязан')));
     return;
   }
-  messenger.showSnackBar(SnackBar(
+  showTajToast(SnackBar(
     content: Text(switch (error) {
       'expired' => 'Ссылка устарела. Начните заново',
       'taken' => 'Этот Telegram уже привязан к другому аккаунту',

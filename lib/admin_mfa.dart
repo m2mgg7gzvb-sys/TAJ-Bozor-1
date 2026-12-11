@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -68,7 +69,7 @@ Future<bool> _askAdminCode(BuildContext context) async {
     return done ?? false;
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось проверить вход администратора', 'Санҷиши воридшавии администратор муяссар нашуд'))),
       );
     }
