@@ -1,4 +1,5 @@
 import 'lang_store.dart';
+import 'taj_toast.dart';
 import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -29,9 +30,8 @@ class _AdminBroadcastScreenState extends State<AdminBroadcastScreen> {
   Future<void> _send() async {
     final title = _titleCtrl.text.trim();
     final body = _bodyCtrl.text.trim();
-    final messenger = ScaffoldMessenger.of(context);
     if (title.isEmpty) {
-      messenger.showSnackBar(SnackBar(content: Text(tr('Введите заголовок', 'Сарлавҳаро ворид кунед'))));
+      showTajToast(SnackBar(content: Text(tr('Введите заголовок', 'Сарлавҳаро ворид кунед'))));
       return;
     }
     final ok = await showDialog<bool>(
@@ -51,12 +51,12 @@ class _AdminBroadcastScreenState extends State<AdminBroadcastScreen> {
       final n = await Supabase.instance.client
           .rpc('admin_broadcast', params: {'p_title': title, 'p_body': body});
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(tr('Отправлено: $n', 'Фиристода шуд: $n'))));
+      showTajToast(SnackBar(content: Text(tr('Отправлено: $n', 'Фиристода шуд: $n'))));
       _titleCtrl.clear();
       _bodyCtrl.clear();
     } catch (_) {
       if (mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(tr('Не удалось отправить рассылку', 'Фиристодани паёми умумӣ муяссар нашуд'))));
+        showTajToast(SnackBar(content: Text(tr('Не удалось отправить рассылку', 'Фиристодани паёми умумӣ муяссар нашуд'))));
       }
     } finally {
       if (mounted) setState(() => _sending = false);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -140,7 +141,7 @@ class _Sheet extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               TextButton(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                onPressed: () => showTajToast(
                   const SnackBar(content: Text('Вход по номеру появится позже')),
                 ),
                 child: const Text(

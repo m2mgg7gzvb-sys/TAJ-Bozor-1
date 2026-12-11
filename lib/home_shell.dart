@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
@@ -96,9 +97,8 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
     if (yes != true || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
     final err = await enablePush();
-    messenger.showSnackBar(SnackBar(
+    showTajToast(SnackBar(
       content: Text(err ?? 'Уведомления включены'),
     ));
   }

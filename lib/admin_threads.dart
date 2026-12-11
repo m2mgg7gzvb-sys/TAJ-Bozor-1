@@ -1,4 +1,5 @@
 import 'lang_store.dart';
+import 'taj_toast.dart';
 import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -55,7 +56,6 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
 
   /// Открывает объявление так, как его видит покупатель. Управление остаётся на этом экране.
   Future<void> _openListing() async {
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final row = await _db.from('listings').select('$listingSelect, status').eq('id', widget.listingId).single();
       if (!mounted) return;
@@ -63,7 +63,7 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
         MaterialPageRoute(builder: (_) => ListingDetailScreen(item: Map<String, dynamic>.from(row))),
       );
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(tr('Не удалось открыть объявление', 'Кушодани эълон муяссар нашуд'))));
+      showTajToast(SnackBar(content: Text(tr('Не удалось открыть объявление', 'Кушодани эълон муяссар нашуд'))));
     }
   }
 
@@ -84,7 +84,7 @@ class _AdminThreadScreenState extends State<AdminThreadScreen> {
   void _reload() => setState(() => _future = _load());
 
   void _snack(String text) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    if (mounted) showTajToast(SnackBar(content: Text(text)));
   }
 
   /// Правка текста и характеристик объявления админом (статус и профиль владельца не трогаем).
@@ -404,7 +404,6 @@ class _AdminChatsScreenState extends State<AdminChatsScreen> {
   Future<void> _search() async {
     final id = _idCtrl.text.trim();
     if (id.isEmpty || _searching) return;
-    final messenger = ScaffoldMessenger.of(context);
     setState(() => _searching = true);
     try {
       final code = id.toUpperCase();
@@ -417,7 +416,7 @@ class _AdminChatsScreenState extends State<AdminChatsScreen> {
             .maybeSingle();
         if (!mounted) return;
         if (conv == null) {
-          messenger.showSnackBar(SnackBar(content: Text(tr('Чат с таким ID не найден', 'Чат бо ин ID ёфт нашуд'))));
+          showTajToast(SnackBar(content: Text(tr('Чат с таким ID не найден', 'Чат бо ин ID ёфт нашуд'))));
           return;
         }
         final ids = [conv['buyer_id'], conv['seller_id']].whereType<String>().toList();
@@ -464,7 +463,7 @@ class _AdminChatsScreenState extends State<AdminChatsScreen> {
         final prof = await _db.from('profiles').select('id').eq('public_id', code).maybeSingle();
         if (!mounted) return;
         if (prof == null) {
-          messenger.showSnackBar(SnackBar(content: Text(tr('Аккаунт с таким ID не найден', 'Ҳисоб бо ин ID ёфт нашуд'))));
+          showTajToast(SnackBar(content: Text(tr('Аккаунт с таким ID не найден', 'Ҳисоб бо ин ID ёфт нашуд'))));
           return;
         }
         final userId = prof['id'] as String;
@@ -479,7 +478,7 @@ class _AdminChatsScreenState extends State<AdminChatsScreen> {
           : await _db.from('listings').select('id').eq('id', id).maybeSingle();
       if (!mounted) return;
       if (row == null) {
-        messenger.showSnackBar(SnackBar(content: Text(tr('Объявление с таким ID не найдено', 'Эълон бо ин ID ёфт нашуд'))));
+        showTajToast(SnackBar(content: Text(tr('Объявление с таким ID не найдено', 'Эълон бо ин ID ёфт нашуд'))));
         return;
       }
       final uuid = row['id'] as String;
@@ -488,7 +487,7 @@ class _AdminChatsScreenState extends State<AdminChatsScreen> {
       );
       _idCtrl.clear();
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(tr('Проверьте ID объявления', 'ID-и эълонро санҷед'))));
+      showTajToast(SnackBar(content: Text(tr('Проверьте ID объявления', 'ID-и эълонро санҷед'))));
     } finally {
       if (mounted) setState(() => _searching = false);
     }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -300,9 +301,8 @@ class _ProfilePageState extends State<_ProfilePage> {
                         icon: Icons.notifications_active_outlined,
                         title: tr('Включить уведомления на телефон', 'Огоҳиҳо ба телефон'),
                         onTap: () async {
-                          final messenger = ScaffoldMessenger.of(context);
                           final err = await enablePush();
-                          messenger.showSnackBar(SnackBar(
+                          showTajToast(SnackBar(
                             content: Text(err ?? tr('Уведомления включены', 'Огоҳиҳо фаъол шуд')),
                           ));
                         },
@@ -1043,7 +1043,7 @@ Future<void> _openSupportChat(BuildContext context) async {
     );
   } catch (_) {
     if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    showTajToast(
       SnackBar(content: Text(tr('Не удалось открыть чат поддержки', 'Кушодани чати дастгирӣ муяссар нашуд'))),
     );
   }
@@ -1113,7 +1113,7 @@ Future<void> _confirmDeleteAccount(BuildContext context) async {
     await Supabase.instance.client.rpc('request_account_deletion');
     await Supabase.instance.client.auth.signOut();
     if (context.mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      showTajToast(SnackBar(
         content: Text(tr(
           'Аккаунт помечен на удаление. Войдите снова в течение 14 дней, чтобы его восстановить.',
           'Ҳисоб барои нест кардан нишон шуд. Барои барқарорсозӣ дар муддати 14 рӯз боз ворид шавед.',
@@ -1122,7 +1122,7 @@ Future<void> _confirmDeleteAccount(BuildContext context) async {
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось удалить аккаунт: $e', 'Нест кардани ҳисоб нашуд: $e'))),
       );
     }

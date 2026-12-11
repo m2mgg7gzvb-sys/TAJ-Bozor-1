@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -129,7 +130,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         const SnackBar(content: Text('Вход через этот сервис пока не подключён')),
       );
     }

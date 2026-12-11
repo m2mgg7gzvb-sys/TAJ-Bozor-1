@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'green_button.dart';
@@ -96,7 +97,7 @@ class _AdminManagersScreenState extends State<AdminManagersScreen> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showTajToast(SnackBar(content: Text(text)));
   }
 
   /// Статус с учётом срока: истёкшая временная блокировка считается активной.
@@ -312,7 +313,7 @@ class _AdminEditSheetState extends State<_AdminEditSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
           SnackBar(content: Text(tr('Не удалось сохранить', 'Захира нашуд'))));
     }
   }
@@ -339,7 +340,7 @@ class _AdminEditSheetState extends State<_AdminEditSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
           SnackBar(content: Text(tr('Не удалось сделать главным', 'Администратори асосӣ карда нашуд'))));
     }
   }
@@ -367,7 +368,7 @@ class _AdminEditSheetState extends State<_AdminEditSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
           SnackBar(content: Text(tr('Не удалось снять роль', 'Нақш гирифта нашуд'))));
     }
   }

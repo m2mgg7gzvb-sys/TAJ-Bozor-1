@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'green_button.dart';
 
@@ -54,7 +55,7 @@ class _FollowButtonState extends State<FollowButton> {
       if (mounted) setState(() => _following = !_following!);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           const SnackBar(content: Text('Не удалось изменить подписку')),
         );
       }

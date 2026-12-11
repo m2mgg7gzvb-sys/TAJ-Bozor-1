@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -163,24 +164,23 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
   }
 
   void _toast(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showTajToast(SnackBar(content: Text(text)));
   }
 
   /// «Написать»: открывает переписку с продавцом. Гостя отправляем входить.
   Future<void> _write() async {
     final me = Supabase.instance.client.auth.currentUser;
-    final messenger = ScaffoldMessenger.of(context);
     if (me == null) {
       Navigator.of(context).popUntil((route) => route.isFirst);
       tabIndex.value = loginTabIndex;
       return;
     }
     if (_userId == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Не удалось найти продавца')));
+      showTajToast(const SnackBar(content: Text('Не удалось найти продавца')));
       return;
     }
     if (_userId == me.id) {
-      messenger.showSnackBar(const SnackBar(content: Text('Это ваше объявление')));
+      showTajToast(const SnackBar(content: Text('Это ваше объявление')));
       return;
     }
     try {
@@ -192,9 +192,9 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
         ),
       );
     } on PostgrestException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Не удалось открыть переписку: ${e.message}')));
+      showTajToast(SnackBar(content: Text('Не удалось открыть переписку: ${e.message}')));
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Не удалось открыть переписку')));
+      showTajToast(const SnackBar(content: Text('Не удалось открыть переписку')));
     }
   }
 

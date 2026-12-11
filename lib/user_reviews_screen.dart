@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -21,7 +22,7 @@ Future<void> openReviewListing(BuildContext context, String listingId) async {
       .maybeSingle();
   if (!context.mounted) return;
   if (row == null) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    showTajToast(
       SnackBar(content: Text(tr('Объявление недоступно', 'Эълон дастрас нест'))),
     );
     return;
@@ -161,7 +162,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
     if (text == null || text.isEmpty) return;
     if (text.length < 10) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Напишите причину от 10 символов', 'Сабаби аз 10 аломат нависед'))),
       );
       return;
@@ -174,13 +175,13 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
       });
       if (mounted) setState(() => _future = _load());
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           SnackBar(content: Text(tr('Обжалование отправлено', 'Шикоят фиристода шуд'))),
         );
       }
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось отправить обжалование', 'Шикоят фиристода нашуд'))),
       );
     }
@@ -258,7 +259,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
       if (sent && mounted) setState(() => _future = _load());
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось открыть переписку', 'Кушодани мактубот муяссар нашуд'))),
       );
     }
@@ -310,7 +311,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
       if (mounted) setState(() => _future = _load());
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         SnackBar(content: Text(tr('Не удалось сохранить ответ', 'Захира кардани ҷавоб муяссар нашуд'))),
       );
     }

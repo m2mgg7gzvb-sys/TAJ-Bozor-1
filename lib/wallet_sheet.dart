@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -130,7 +131,7 @@ class _WalletSheetState extends State<_WalletSheet> {
     try {
       await Supabase.instance.client.rpc('request_topup', params: {'p_amount': amount});
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      showTajToast(SnackBar(
         content: Text('Заявка на $amount TJS ($method) создана. Баланс пополнится после подтверждения оплаты.'),
       ));
       setState(() {
@@ -140,7 +141,7 @@ class _WalletSheetState extends State<_WalletSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
+      showTajToast(const SnackBar(
         content: Text('Не удалось создать заявку. Попробуйте ещё раз.'),
       ));
     }

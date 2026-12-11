@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'taj_toast.dart';
 
 import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
@@ -106,7 +107,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
     if (published == true) {
       _reload();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTajToast(
           const SnackBar(content: Text('Объявление отправлено на проверку. Это занимает до 30 минут.')),
         );
       }
@@ -115,7 +116,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showTajToast(SnackBar(content: Text(text)));
   }
 
   /// Отмечает объявление как проданное: оно уходит в «Завершённые» и пропадает из поиска.
@@ -158,11 +159,11 @@ class _MyListingsTabState extends State<MyListingsTab> {
       try {
         await Supabase.instance.client.from('listings').update({'status': 'active'}).eq('id', item['id'] as String);
         if (!mounted) return;
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Объявление опубликовано')));
+        showTajToast(const SnackBar(content: Text('Объявление опубликовано')));
         _showActive();
       } catch (_) {
         if (!mounted) return;
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Не удалось опубликовать')));
+        showTajToast(const SnackBar(content: Text('Не удалось опубликовать')));
       }
       return;
     }

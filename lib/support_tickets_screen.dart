@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'taj_toast.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'chat_screen.dart';
@@ -67,7 +68,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
       await _db.rpc('set_ticket_status', params: {'cid': id, 'new_status': status});
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTajToast(
         const SnackBar(content: Text('Не удалось сменить статус')),
       );
     }
