@@ -1,7 +1,25 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 /// Тёмная тема включена (переключается в профиле и хранится в аккаунте).
 final ValueNotifier<bool> darkMode = ValueNotifier<bool>(false);
+
+/// Системная панель Android (кнопки внизу) и статус-бар: цвет как у приложения, а не чёрный.
+void applySystemBars(bool dark) {
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    systemNavigationBarColor: dark ? const Color(0xFF0B1F1A) : const Color(0xFFF1F1F1),
+    systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    systemNavigationBarDividerColor: Colors.transparent,
+  ));
+}
+
+/// Подключает цвета системных панелей к тёмной теме; вызвать один раз при запуске.
+void initSystemBars() {
+  applySystemBars(darkMode.value);
+  darkMode.addListener(() => applySystemBars(darkMode.value));
+}
 
 /// Фирменные цвета TAJBozor (из макета). Нейтральные цвета меняются в тёмной теме.
 class AppColors {
