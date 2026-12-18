@@ -1,7 +1,9 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-/// Заглушка Яндекс-карты для Android: сразу сообщает об ошибке, чтобы открылась карта OpenStreetMap.
+/// Яндекс-карта на Android недоступна. Для просмотра объявления показываем OpenStreetMap (только просмотр, без взаимодействия);
+/// для выбора адреса сообщаем об ошибке, чтобы открылся экран выбора на OpenStreetMap.
 class YandexMap extends StatefulWidget {
   const YandexMap({
     super.key,
@@ -38,10 +40,36 @@ class _YandexMapStubState extends State<YandexMap> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onError?.call();
+      if (mounted && widget.picker) widget.onError?.call();
     });
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) {
+    if (widget.picker) return const SizedBox.shrink();
+    final point = widget.center;
+    return FlutterMap(
+      options: MapOptions(
+        initialCenter: point,
+        initialZoom: widget.zoom,
+        interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'com.tajbozor.app',
+        ),
+        MarkerLayer(
+          markers: [
+            Marker(
+              point: point,
+              width: 40,
+              height: 40,
+              child: const Icon(Icons.location_on, color: Color(0xFFD62D4A), size: 40),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
