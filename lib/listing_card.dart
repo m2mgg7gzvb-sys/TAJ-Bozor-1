@@ -98,6 +98,9 @@ class ListingCard extends StatelessWidget {
                           photo,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => FallbackPhoto(item: item),
+                          // Пока фото грузится, показываем заглушку, а не пустое место.
+                          loadingBuilder: (_, child, progress) =>
+                              progress == null ? child : FallbackPhoto(item: item),
                         ),
                   Positioned(
                     top: 8,
