@@ -26,19 +26,23 @@ Future<void> showCallOptionsSheet(
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF2D8CFF),
-                minimumSize: const Size.fromHeight(50),
+            // Звонки через Интернет работают только в браузерной версии; в Android-сборке скрыты.
+            if (kIsWeb) ...[
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF2D8CFF),
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                icon: const Icon(Icons.wifi_calling_3_rounded),
+                label: Text(tr('Через Интернет', 'Тавассути Интернет')),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  onInternet();
+                },
               ),
-              icon: const Icon(Icons.wifi_calling_3_rounded),
-              label: Text(tr('Через Интернет', 'Тавассути Интернет')),
-              onPressed: () {
-                Navigator.pop(ctx);
-                onInternet();
-              },
-            ),
-            const SizedBox(height: 10),
+              const SizedBox(height: 10),
+              const SizedBox(height: 10),
+            ],
             GreenButton.icon(
               icon: const Icon(Icons.phone_rounded),
               label: Text(tr('Прямой звонок', 'Занги мустақим')),
