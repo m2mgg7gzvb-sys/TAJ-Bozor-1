@@ -148,13 +148,16 @@ class _ChatAudioTileState extends State<ChatAudioTile> {
                                   child: AnimatedContainer(
                                     duration: const Duration(milliseconds: 150),
                                     height: 4 + 20 * _bars[i],
-                                    decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(2)), color: darkMode.value
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(2),
+                                      color: darkMode.value
                                           ? ((i / _barCount) <= progress
                                               ? Colors.white
                                               : Colors.white.withValues(alpha: 0.35))
                                           : ((i / _barCount) <= progress
                                               ? accent
-                                              : accent.withValues(alpha: 0.28))),
+                                              : accent.withValues(alpha: 0.28)),
+                                    ),
                                   ),
                                 ),
                               ),

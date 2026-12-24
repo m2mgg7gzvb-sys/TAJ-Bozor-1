@@ -778,7 +778,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1040,7 +1040,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
       color: selected ? AppColors.primary : AppColors.surface.withValues(alpha: 0.82),
       elevation: selected ? 0 : 6,
       shadowColor: AppColors.primary.withValues(alpha: 0.45),
-      shape: ContinuousRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: AppColors.primary.withValues(alpha: selected ? 0 : 0.28)),
       ),
@@ -1091,11 +1091,14 @@ class _ListingsScreenState extends State<ListingsScreen> {
       width: double.infinity,
       height: 240,
       alignment: Alignment.center,
-      decoration: const ShapeDecoration(gradient: LinearGradient(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
           colors: [AppColors.deep, AppColors.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-        ), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)))),
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -1181,7 +1184,10 @@ class _ListingsScreenState extends State<ListingsScreen> {
                   child: Container(
                     width: 40,
                     height: 4,
-                    decoration: ShapeDecoration(color: const Color(0xFFD9DEDC), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(2))),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD9DEDC),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -2005,7 +2011,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(52),
-        shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       );
 
   Widget _realEstateBlock() {
@@ -2047,7 +2053,10 @@ class _ListingsScreenState extends State<ListingsScreen> {
 
     final dealTabs = Container(
       padding: const EdgeInsets.all(4),
-      decoration: ShapeDecoration(color: AppColors.lightFill, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
+      decoration: BoxDecoration(
+        color: AppColors.lightFill,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Row(
         children: [
           for (final d in fields['deal']!.options.where((d) => isFlat || d != 'Посуточно'))
@@ -2061,7 +2070,10 @@ class _ListingsScreenState extends State<ListingsScreen> {
                 child: Container(
                   height: 44,
                   alignment: Alignment.center,
-                  decoration: ShapeDecoration(color: d == deal ? AppColors.surface : Colors.transparent, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  decoration: BoxDecoration(
+                    color: d == deal ? AppColors.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Text(
                     d,
                     style: TextStyle(
@@ -2095,7 +2107,7 @@ class _ListingsScreenState extends State<ListingsScreen> {
         foregroundColor: Colors.black,
         minimumSize: const Size.fromHeight(52),
         side: const BorderSide(color: Colors.black, width: 1.5),
-        shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       onPressed: () => _thenReload(
         () => _pickValue(pt.label, pt.options, (v) => _techFilters['property_type'] = v, current: propertyType),
@@ -2185,7 +2197,10 @@ class _ListingsScreenState extends State<ListingsScreen> {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          decoration: ShapeDecoration(color: AppColors.background, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Row(
             children: [
               Expanded(
@@ -2593,7 +2608,10 @@ class _ListingsScreenState extends State<ListingsScreen> {
       child: Container(
         height: 52,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: ShapeDecoration(color: AppColors.lightFill, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
+        decoration: BoxDecoration(
+          color: AppColors.lightFill,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Row(
           children: [
             Expanded(

@@ -16,7 +16,7 @@ Future<void> showListingActions(
     context: context,
     showDragHandle: true,
     backgroundColor: AppColors.surface,
-    shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
     builder: (sheetCtx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -71,7 +71,7 @@ Future<void> showListingActions(
                 backgroundColor: AppColors.ruby,
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(56),
-                shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               ),
               onPressed: () {
                 Navigator.of(sheetCtx).pop();
@@ -121,7 +121,9 @@ class _ShimmerTopButtonState extends State<_ShimmerTopButton> with SingleTickerP
         return Material(
           color: Colors.transparent,
           child: Ink(
-            decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20)), gradient: LinearGradient(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: LinearGradient(
                 begin: Alignment(dx - 1, 0),
                 end: Alignment(dx + 1, 0),
                 colors: const [
@@ -132,9 +134,11 @@ class _ShimmerTopButtonState extends State<_ShimmerTopButton> with SingleTickerP
                   Color(0xFFB8801A),
                 ],
                 stops: const [0, 0.35, 0.5, 0.65, 1],
-              ), boxShadow: const [
+              ),
+              boxShadow: const [
                 BoxShadow(color: Color(0x55D9A022), blurRadius: 18, offset: Offset(0, 6)),
-              ]),
+              ],
+            ),
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
               onTap: widget.onPressed,

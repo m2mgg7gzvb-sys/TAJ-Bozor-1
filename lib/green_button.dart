@@ -73,19 +73,25 @@ class _GreenButtonState extends State<GreenButton> with SingleTickerProviderStat
                 builder: (context, _) {
                   final t = _ctrl.value;
                   return Container(
-                    decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16)), gradient: LinearGradient(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
                         begin: Alignment(-1 + 2 * t, -1),
                         end: Alignment(1 + 2 * t, 1),
                         colors: const [AppColors.primary, AppColors.deep, AppColors.primary],
                         stops: const [0, 0.5, 1],
-                      ), boxShadow: [
+                      ),
+                      boxShadow: [
                         BoxShadow(
                           color: AppColors.primary.withValues(alpha: 0.35),
                           blurRadius: 14,
                           offset: const Offset(0, 6),
                         ),
-                      ]),
-                    child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))), child: Stack(
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: Stack(
                         alignment: Alignment.center,
                         children: [
                           Positioned.fill(
@@ -103,7 +109,8 @@ class _GreenButtonState extends State<GreenButton> with SingleTickerProviderStat
                             ),
                           ),
                         ],
-                      )),
+                      ),
+                    ),
                   );
                 },
               ),

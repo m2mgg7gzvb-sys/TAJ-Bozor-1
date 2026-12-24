@@ -353,7 +353,10 @@ class _Bubble extends StatelessWidget {
     final hasNote = note != null && note!.isNotEmpty;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: ShapeDecoration(color: isMessage ? AppColors.mint : AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
+      decoration: BoxDecoration(
+        color: isMessage ? AppColors.mint : AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

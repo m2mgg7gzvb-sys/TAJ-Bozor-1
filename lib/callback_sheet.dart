@@ -118,7 +118,10 @@ class _CallbackFormState extends State<_CallbackForm> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                  decoration: ShapeDecoration(color: AppColors.background, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: const Text('+992', style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(width: 10),

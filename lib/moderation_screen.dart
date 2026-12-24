@@ -152,7 +152,7 @@ class _ModerationTile extends StatelessWidget {
     final city = (item['city'] as String?) ?? '';
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18))),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -160,13 +160,16 @@ class _ModerationTile extends StatelessWidget {
             onTap: onOpen,
             child: Row(
               children: [
-                ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))), child: SizedBox(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
                     width: 80,
                     height: 80,
                     child: photo == null
                         ? Container(color: AppColors.mint)
                         : Image.network(photo, fit: BoxFit.cover),
-                  )),
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

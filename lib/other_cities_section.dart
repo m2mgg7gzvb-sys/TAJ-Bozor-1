@@ -47,12 +47,18 @@ class OtherCitiesSection extends StatelessWidget {
             Container(
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
               clipBehavior: Clip.antiAlias,
-              decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20)), image: const DecorationImage(image: AssetImage('assets/banners/others_bg.png'), fit: BoxFit.cover)),
-              foregroundDecoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20)), gradient: LinearGradient(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                image: const DecorationImage(image: AssetImage('assets/banners/others_bg.png'), fit: BoxFit.cover),
+              ),
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [const Color(0xFF3FBF9F).withValues(alpha: 0.6), const Color(0xFF3FBF9F).withValues(alpha: 0)],
-                )),
+                ),
+              ),
               child: AspectRatio(
                 aspectRatio: 3,
                 child: Align(

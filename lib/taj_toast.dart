@@ -84,7 +84,11 @@ class _TajToastState extends State<_TajToast> with SingleTickerProviderStateMixi
             color: Colors.transparent,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: ShapeDecoration(color: AppColors.deep, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14)), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))]),
+              decoration: BoxDecoration(
+                color: AppColors.deep,
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, offset: Offset(0, 4))],
+              ),
               child: DefaultTextStyle(
                 style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
                 child: widget.content,

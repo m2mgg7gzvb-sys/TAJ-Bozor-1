@@ -271,7 +271,10 @@ class _CallScreenState extends State<CallScreen> {
                       BoxShadow(color: kCallGold.withValues(alpha: 0.2), blurRadius: 20, spreadRadius: 1),
                     ],
                   ),
-                  child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(26))), child: Image.asset('assets/logo.png', fit: BoxFit.cover)),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Image.asset('assets/logo.png', fit: BoxFit.cover),
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Text(widget.title,

@@ -15,7 +15,7 @@ Future<void> showLoginMethodsSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
-    shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => const _LoginMethodsSheet(),
   );
 }

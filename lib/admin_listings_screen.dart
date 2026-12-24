@@ -352,13 +352,16 @@ class _AdminTile extends StatelessWidget {
             onTap: onOpen,
             child: Row(
               children: [
-                ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))), child: SizedBox(
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
                     width: 80,
                     height: 80,
                     child: photo == null
                         ? Container(color: AppColors.mint)
                         : Image.network(photo, fit: BoxFit.cover),
-                  )),
+                  ),
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

@@ -177,14 +177,17 @@ class _AuthScreenState extends State<AuthScreen> {
               ],
               const SizedBox(height: 20),
               DecoratedBox(
-                decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)), boxShadow: [
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: [
                     BoxShadow(
                       color: AppColors.primary.withValues(alpha: 0.35),
                       blurRadius: 18,
                       spreadRadius: -2,
                       offset: const Offset(0, 6),
                     ),
-                  ]),
+                  ],
+                ),
                 child: GreenButton(
 height: 54,
 

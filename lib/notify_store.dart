@@ -278,7 +278,10 @@ void showTopBanner(
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: ShapeDecoration(color: const Color(0xFF1F5A4A), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F5A4A),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                       child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFE8C36A), size: 22),
                     ),
                     const SizedBox(width: 10),

@@ -83,7 +83,10 @@ class PickerSheetState extends State<PickerSheet> {
     ];
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
-      decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       child: SafeArea(
         top: false,
         child: Column(
@@ -92,7 +95,10 @@ class PickerSheetState extends State<PickerSheet> {
             Container(
               width: 40,
               height: 4,
-              decoration: ShapeDecoration(color: const Color(0xFFD9DEDC), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(2))),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD9DEDC),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),

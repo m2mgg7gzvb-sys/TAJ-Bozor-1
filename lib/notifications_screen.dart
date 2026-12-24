@@ -108,7 +108,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 onTap: () => _openFromNotification(n),
                 child: Container(
                 padding: const EdgeInsets.all(14),
-                decoration: ShapeDecoration(color: unread ? const Color(0xFFE8F3EE) : AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                decoration: BoxDecoration(
+                  color: unread ? const Color(0xFFE8F3EE) : AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

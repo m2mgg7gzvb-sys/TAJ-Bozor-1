@@ -101,7 +101,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           OutlinedButton(
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(50),
-              shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             ),
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Отмена', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -240,7 +240,9 @@ height: 50,
         final photo = photoUrl(it);
         return ListTile(
           contentPadding: const EdgeInsets.symmetric(vertical: 4),
-          leading: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(8))), child: SizedBox(
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
               width: 56,
               height: 56,
               child: photo == null
@@ -250,7 +252,8 @@ height: 50,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => FallbackPhoto(item: it),
                     ),
-            )),
+            ),
+          ),
           title: Text(
             it['title'] as String? ?? '',
             maxLines: 2,

@@ -359,11 +359,14 @@ class _HomeTabState extends State<HomeTab> {
               opacity: shown,
               child: Container(
                 clipBehavior: Clip.antiAlias,
-                decoration: ShapeDecoration(gradient: const LinearGradient(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
                     colors: [AppColors.deep, AppColors.primary],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
-                  ), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20))),
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 child: const HeaderArt(),
               ),
             ),
@@ -689,7 +692,7 @@ class _CategoryChip extends StatelessWidget {
       // Зелёное свечение вокруг плитки и тонкая светящаяся рамка.
       elevation: 6,
       shadowColor: AppColors.primary.withValues(alpha: 0.45),
-      shape: ContinuousRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: AppColors.primary.withValues(alpha: 0.28)),
       ),
@@ -812,11 +815,14 @@ class _TopBadgeState extends State<_TopBadge> with SingleTickerProviderStateMixi
             final x = -1 + 2 * _c.value;
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(9)), gradient: LinearGradient(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(9),
+                gradient: LinearGradient(
                   begin: Alignment(x - 0.7, 0),
                   end: Alignment(x + 0.7, 0),
                   colors: const [Color(0xFFE0A526), Color(0xFFFFE08A), Color(0xFFE0A526)],
-                )),
+                ),
+              ),
               child: Text(
                 'TOP',
                 style: TextStyle(

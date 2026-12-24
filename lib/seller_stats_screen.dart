@@ -50,7 +50,10 @@ class _SellerStatsScreenState extends State<SellerStatsScreen> {
               final r = rows[i];
               return Container(
                 padding: const EdgeInsets.all(14),
-                decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -68,7 +68,7 @@ class ListingCard extends StatelessWidget {
 
   static Widget _badge(String text, Color color) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: ShapeDecoration(color: color, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(6))),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)),
         child: Text(
           text,
           style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
@@ -111,7 +111,10 @@ class ListingCard extends StatelessWidget {
                         if (!viewed.contains(id)) return const SizedBox.shrink();
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: ShapeDecoration(color: Colors.black54, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(6))),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
                           child: Text(
                             tr('Просмотрено', 'Дидашуда'),
                             style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),

@@ -10,13 +10,16 @@ Widget carGenerationPhoto(String brand, String model, String gen) {
   final path = 'assets/generations/${_slug(brand)}__${_slug(model)}__${_slug(gen)}.jpg';
   return Padding(
     padding: const EdgeInsets.only(top: 8),
-    child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Image.asset(
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.asset(
         path,
         height: 150,
         width: double.infinity,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-      )),
+      ),
+    ),
   );
 }
 

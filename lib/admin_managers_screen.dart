@@ -165,7 +165,7 @@ class _AdminManagersScreenState extends State<AdminManagersScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: AppColors.surface,
-      shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => _AdminEditSheet(admin: a),
     );
     if (saved == true) {

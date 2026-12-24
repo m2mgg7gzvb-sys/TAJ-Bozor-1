@@ -639,7 +639,11 @@ class _ChatScreenState extends State<ChatScreen> {
     return Container(
       width: w,
       height: h,
-      decoration: ShapeDecoration(color: color, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(22)), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 4))]),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 4))],
+      ),
       alignment: Alignment.center,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1297,7 +1301,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     child: Row(
                       children: [
-                        ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(8))), child: SizedBox(
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: SizedBox(
                             width: 42,
                             height: 42,
                             child: photoUrl(_listing!) == null
@@ -1307,7 +1313,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => FallbackPhoto(item: _listing!),
                                   ),
-                          )),
+                          ),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -1491,7 +1498,10 @@ class _ChatScreenState extends State<ChatScreen> {
             Container(
               margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
               padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-              decoration: ShapeDecoration(color: AppColors.mint, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              decoration: BoxDecoration(
+                color: AppColors.mint,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -1658,7 +1668,10 @@ class _ChatScreenState extends State<ChatScreen> {
                           child: Container(
                             margin: const EdgeInsets.symmetric(vertical: 8),
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            decoration: ShapeDecoration(color: darkMode.value ? Colors.black.withValues(alpha: 0.45) : Colors.white.withValues(alpha: 0.8), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                            decoration: BoxDecoration(
+                              color: darkMode.value ? Colors.black.withValues(alpha: 0.45) : Colors.white.withValues(alpha: 0.8),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             child: Text(day, style: TextStyle(color: AppColors.ink, fontSize: 12)),
                           ),
                         ),
@@ -1731,7 +1744,10 @@ Color get _mineBubble => darkMode.value ? const Color(0xFF1E4A40) : const Color(
 Color get _theirBubble => AppColors.surface;
 
 /// Приподнятая мягкая поверхность: светлый блик сверху слева и тень снизу справа.
-BoxDecoration _raised({required Color color, double radius = 18}) => ShapeDecoration(color: color, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(radius)), boxShadow: [
+BoxDecoration _raised({required Color color, double radius = 18}) => BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: [
         BoxShadow(
           color: darkMode.value ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.9),
           blurRadius: 8,
@@ -1742,7 +1758,8 @@ BoxDecoration _raised({required Color color, double radius = 18}) => ShapeDecora
           blurRadius: 10,
           offset: const Offset(4, 5),
         ),
-      ]);
+      ],
+    );
 
 /// Сообщение появляется плавно: поднимается снизу и проявляется.
 class _Appear extends StatelessWidget {
@@ -1804,13 +1821,17 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
         final dx = -1.0 + 2 * _glow.value;
         return Container(
           padding: const EdgeInsets.all(1.6),
-          decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(24)), gradient: focused
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: focused
                 ? LinearGradient(
                     begin: Alignment(dx - 1, 0),
                     end: Alignment(dx + 1, 0),
                     colors: const [AppColors.primary, Color(0xFF7FE0C0), AppColors.primary],
                   )
-                : null, color: focused ? null : AppColors.surface, boxShadow: [
+                : null,
+            color: focused ? null : AppColors.surface,
+            boxShadow: [
               BoxShadow(
                 color: darkMode.value ? Colors.white.withValues(alpha: 0.05) : Colors.white.withValues(alpha: 0.9),
                 blurRadius: 8,
@@ -1821,12 +1842,16 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
                 blurRadius: 10,
                 offset: const Offset(3, 4),
               ),
-            ]),
+            ],
+          ),
           child: child,
         );
       },
       child: Container(
-        decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(22.5))),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(22.5),
+        ),
         child: TextField(
           controller: widget.controller,
           focusNode: _focus,

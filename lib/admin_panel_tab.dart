@@ -651,7 +651,10 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
               Container(
                 width: 36,
                 height: 36,
-                decoration: ShapeDecoration(color: AppColors.primary.withValues(alpha: 0.14), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 child: Icon(Icons.bar_chart_rounded, color: AppColors.primary, size: 22),
               ),
               const SizedBox(width: 10),
@@ -719,7 +722,10 @@ class _AdminPanelTabState extends State<AdminPanelTab> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: ShapeDecoration(color: selected ? AppColors.primary : AppColors.muted.withValues(alpha: 0.10), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20))),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : AppColors.muted.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(20),
+        ),
         child: Text(
           text,
           style: TextStyle(
