@@ -223,15 +223,12 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                 for (var i = 0; i < _photos.length; i++)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: FutureBuilder<Uint8List>(
+                    child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(10))), child: FutureBuilder<Uint8List>(
                         future: _photos[i].readAsBytes(),
                         builder: (_, snap) => snap.hasData
                             ? Image.memory(snap.data!, width: 64, height: 64, fit: BoxFit.cover)
                             : const SizedBox(width: 64, height: 64),
-                      ),
-                    ),
+                      )),
                   ),
                 if (_photos.length < 5)
                   GestureDetector(
@@ -239,10 +236,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                     child: Container(
                       width: 64,
                       height: 64,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      decoration: ShapeDecoration(color: AppColors.background, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(10))),
                       child: Icon(Icons.add_photo_alternate_outlined, color: AppColors.primary),
                     ),
                   ),

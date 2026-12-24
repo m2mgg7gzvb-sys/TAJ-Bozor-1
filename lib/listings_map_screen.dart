@@ -77,11 +77,7 @@ class ListingsMapScreen extends StatelessWidget {
                           child: Container(
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-                            ),
+                            decoration: ShapeDecoration(color: Theme.of(context).colorScheme.primary, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12)), boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)]),
                             child: Text(
                               priceText(it),
                               maxLines: 1,

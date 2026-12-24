@@ -225,7 +225,7 @@ Future<bool?> showContactsEditor(BuildContext context, String uid) {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (_) => _ContactsSetupSheet(uid: uid),
   );
 }

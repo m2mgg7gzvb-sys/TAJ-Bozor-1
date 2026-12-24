@@ -255,24 +255,20 @@ class _GlassTabBar extends StatelessWidget {
                       heightFactor: 1,
                       child: Container(
                         margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(28),
-                          gradient: LinearGradient(
+                        decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(28)), gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
                               AppColors.primary.withValues(alpha: 0.24),
                               AppColors.primary.withValues(alpha: 0.08),
                             ],
-                          ),
-                          boxShadow: [
+                          ), boxShadow: [
                             BoxShadow(
                               color: AppColors.primary.withValues(alpha: 0.28),
                               blurRadius: 14,
                               spreadRadius: -2,
                             ),
-                          ],
-                        ),
+                          ]),
                       ),
                     ),
                   ),

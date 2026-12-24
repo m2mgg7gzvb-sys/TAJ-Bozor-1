@@ -12,17 +12,14 @@ class GlowCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
+      decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(22)), boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.24),
             blurRadius: 18,
             spreadRadius: -2,
             offset: const Offset(0, 6),
           ),
-        ],
-      ),
+        ]),
       child: child,
     );
   }
@@ -47,13 +44,9 @@ class GlassTabs extends StatelessWidget {
     final ink = light ? const Color(0xFF0B1F1A) : AppColors.ink;
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: surface.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: [
+      decoration: ShapeDecoration(color: surface.withValues(alpha: 0.85), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(26)), boxShadow: [
           BoxShadow(color: AppColors.deep.withValues(alpha: 0.08), blurRadius: 14, offset: const Offset(0, 4)),
-        ],
-      ),
+        ]),
       child: SizedBox(
         height: 42,
         child: Stack(
@@ -68,22 +61,18 @@ class GlassTabs extends StatelessWidget {
                 heightFactor: 1,
                 child: Container(
                   margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    gradient: LinearGradient(
+                  decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(22)), gradient: LinearGradient(
                       colors: [
                         AppColors.primary.withValues(alpha: 0.22),
                         AppColors.primary.withValues(alpha: 0.06),
                       ],
-                    ),
-                    boxShadow: [
+                    ), boxShadow: [
                       BoxShadow(
                         color: AppColors.primary.withValues(alpha: 0.30),
                         blurRadius: 12,
                         spreadRadius: -2,
                       ),
-                    ],
-                  ),
+                    ]),
                 ),
               ),
             ),
@@ -189,50 +178,38 @@ class GlassSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.97),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
+      decoration: ShapeDecoration(color: AppColors.surface.withValues(alpha: 0.97), shape: ContinuousRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(32))), boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: 0.28),
             blurRadius: 28,
             spreadRadius: -4,
             offset: const Offset(0, -6),
           ),
-        ],
-      ),
+        ]),
       child: child,
     );
   }
 }
 
 /// Стеклянная карточка с мягким зелёным свечением (для профиля и подобных блоков).
-BoxDecoration glowDecoration({double radius = 20}) => BoxDecoration(
-      color: AppColors.surface.withValues(alpha: 0.92),
-      borderRadius: BorderRadius.circular(radius),
-      boxShadow: [
+BoxDecoration glowDecoration({double radius = 20}) => ShapeDecoration(color: AppColors.surface.withValues(alpha: 0.92), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(radius)), boxShadow: [
         BoxShadow(
           color: AppColors.primary.withValues(alpha: 0.22),
           blurRadius: 22,
           spreadRadius: -4,
           offset: const Offset(0, 8),
         ),
-      ],
-    );
+      ]);
 
 /// Оформление нижнего окна (фильтры, выбор): белое стекло со скруглением сверху и зелёным свечением.
-BoxDecoration glassSheetDecoration() => BoxDecoration(
-      color: AppColors.surface.withValues(alpha: 0.97),
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      boxShadow: [
+BoxDecoration glassSheetDecoration() => ShapeDecoration(color: AppColors.surface.withValues(alpha: 0.97), shape: ContinuousRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(32))), boxShadow: [
         BoxShadow(
           color: AppColors.primary.withValues(alpha: 0.28),
           blurRadius: 28,
           spreadRadius: -4,
           offset: const Offset(0, -6),
         ),
-      ],
-    );
+      ]);
 
 /// Фон зелёной шапки главной: векторные волны и силуэт памятника (чёткий при любом размере).
 class HeaderArt extends StatelessWidget {
@@ -240,10 +217,7 @@ class HeaderArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: const CustomPaint(painter: _HeaderArtPainter(), size: Size.infinite),
-    );
+    return ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20))), child: const CustomPaint(painter: _HeaderArtPainter(), size: Size.infinite));
   }
 }
 

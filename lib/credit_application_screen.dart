@@ -189,10 +189,7 @@ class _CreditApplicationScreenState extends State<CreditApplicationScreen> {
     final showMonthly = _step1Valid;
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18))),
       child: Column(
         children: [
           Text(

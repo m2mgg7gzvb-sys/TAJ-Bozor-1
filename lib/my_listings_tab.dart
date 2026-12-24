@@ -277,13 +277,9 @@ class _MyListingsTabState extends State<MyListingsTab> {
       ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
+        decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(22)), boxShadow: [
             BoxShadow(color: AppColors.deep.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, 6)),
-          ],
-        ),
+          ]),
         child: Column(
           children: [
             SizedBox(
@@ -293,9 +289,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
                 children: [
                   Expanded(
                     flex: 52,
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.horizontal(left: Radius.circular(22)),
-                      child: Stack(
+                    child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: const BorderRadius.horizontal(left: Radius.circular(22)))), child: Stack(
                         fit: StackFit.expand,
                         children: [
                           photo == null
@@ -308,8 +302,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
                           if (tag != null) Positioned(top: 10, left: 10, child: tag),
                           if (daysTag != null) Positioned(left: 10, bottom: 10, child: daysTag),
                         ],
-                      ),
-                    ),
+                      )),
                   ),
                   Expanded(
                     flex: 48,
@@ -449,7 +442,7 @@ class _MyListingsTabState extends State<MyListingsTab> {
 
   Widget _pill({required Color background, required Widget child}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(10)),
+        decoration: ShapeDecoration(color: background, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(10))),
         child: child,
       );
 

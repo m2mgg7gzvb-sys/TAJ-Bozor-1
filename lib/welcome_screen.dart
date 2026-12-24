@@ -281,18 +281,14 @@ class _SheetState extends State<_Sheet> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(44)),
-        boxShadow: [
+      decoration: ShapeDecoration(color: Colors.white.withValues(alpha: 0.96), shape: ContinuousRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(44))), boxShadow: [
           BoxShadow(
             color: AppColors.deep.withValues(alpha: 0.35),
             blurRadius: 36,
             spreadRadius: -6,
             offset: const Offset(0, -10),
           ),
-        ],
-      ),
+        ]),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -405,17 +401,14 @@ class _PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(30);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
+      decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: radius), boxShadow: [
           BoxShadow(
             color: AppColors.primary.withValues(alpha: filled ? 0.45 : 0.18),
             blurRadius: filled ? 20 : 14,
             spreadRadius: -3,
             offset: const Offset(0, 6),
           ),
-        ],
-      ),
+        ]),
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,

@@ -34,9 +34,7 @@ class _GlassBackdropState extends State<_GlassBackdrop> {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(28);
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
+    return ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: radius)), child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: kGlassBlur, sigmaY: kGlassBlur),
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -50,8 +48,7 @@ class _GlassBackdropState extends State<_GlassBackdrop> {
             border: Border.all(color: const Color(0x8839836F), width: 1.2),
           ),
         ),
-      ),
-    );
+      ));
   }
 }
 

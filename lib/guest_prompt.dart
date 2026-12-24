@@ -33,10 +33,7 @@ class GuestPrompt extends StatelessWidget {
               width: 120,
               height: 120,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.mint,
-                borderRadius: BorderRadius.circular(32),
-              ),
+              decoration: ShapeDecoration(color: AppColors.mint, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(32))),
               child: Icon(icon, size: 60, color: AppColors.primary),
             ),
             const SizedBox(height: 28),

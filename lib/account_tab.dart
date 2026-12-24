@@ -119,7 +119,7 @@ class _ProfilePageState extends State<_ProfilePage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => _EditProfileSheet(user: widget.user, data: d),
     );
     if (saved == true && mounted) _reload();
@@ -200,7 +200,7 @@ class _ProfilePageState extends State<_ProfilePage> {
                     ),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+                      decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       child: Row(
                         children: [
                           Text(tr('Отзывы', 'Бознигариҳо'), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -725,10 +725,7 @@ class _GuestBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.mint,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: ShapeDecoration(color: AppColors.mint, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1138,18 +1135,14 @@ Future<void> _confirmSignOut(BuildContext context) async {
       insetPadding: const EdgeInsets.symmetric(horizontal: 28),
       child: Container(
         padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
-        decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
+        decoration: ShapeDecoration(color: AppColors.surface.withValues(alpha: 0.96), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(28)), boxShadow: [
             BoxShadow(
               color: AppColors.primary.withValues(alpha: 0.28),
               blurRadius: 28,
               spreadRadius: -4,
               offset: const Offset(0, 10),
             ),
-          ],
-        ),
+          ]),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1184,7 +1177,7 @@ Future<void> _confirmSignOut(BuildContext context) async {
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(50),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
                       side: BorderSide(color: AppColors.primary.withValues(alpha: 0.35)),
                     ),
                     onPressed: () => Navigator.pop(ctx, false),
@@ -1197,7 +1190,7 @@ Future<void> _confirmSignOut(BuildContext context) async {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(50),
                       backgroundColor: AppColors.ruby,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                      shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     ),
                     onPressed: () => Navigator.pop(ctx, true),
                     child: Text(tr('Выйти', 'Баромадан'), style: const TextStyle(fontWeight: FontWeight.w700)),

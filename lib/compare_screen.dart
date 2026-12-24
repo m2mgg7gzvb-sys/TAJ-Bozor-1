@@ -111,9 +111,7 @@ class CompareScreen extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(
+          ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(10))), child: SizedBox(
               height: 100,
               width: 144,
               child: photo == null
@@ -123,8 +121,7 @@ class CompareScreen extends StatelessWidget {
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => FallbackPhoto(item: it),
                     ),
-            ),
-          ),
+            )),
           const SizedBox(height: 6),
           Text(
             it['title'] as String? ?? '',

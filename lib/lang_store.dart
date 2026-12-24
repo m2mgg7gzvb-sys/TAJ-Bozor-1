@@ -32,7 +32,7 @@ String tr(String ru, String tg) => tajikLang.value ? tg : ru;
 void showLanguagePicker(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),

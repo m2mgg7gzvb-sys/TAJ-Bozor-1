@@ -128,10 +128,7 @@ class _PromoteSheetState extends State<_PromoteSheet> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.saffron,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: ShapeDecoration(color: AppColors.saffron, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(8))),
                   child: Text(
                     'TOP',
                     style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w900, letterSpacing: 0.5),
@@ -382,7 +379,7 @@ class _TopPickSheetState extends State<_TopPickSheet> {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: AppColors.saffron, borderRadius: BorderRadius.circular(8)),
+                      decoration: ShapeDecoration(color: AppColors.saffron, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(8))),
                       child: Text('TOP',
                           style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
                     ),
