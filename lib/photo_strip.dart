@@ -114,7 +114,7 @@ class _PhotoStripState extends State<PhotoStrip> {
             top: 16,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
+              decoration: ShapeDecoration(color: Colors.black54, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
               child: Text(
                 '${_page + 1} из ${widget.photos.length}',
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
@@ -176,14 +176,11 @@ class _PhotoCellState extends State<_PhotoCell> {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: widget.onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.network(
+      child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Image.network(
           widget.url,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => FallbackPhoto(item: widget.item),
-        ),
-      ),
+        )),
     );
   }
 }

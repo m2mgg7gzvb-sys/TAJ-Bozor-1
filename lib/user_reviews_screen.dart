@@ -221,7 +221,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -367,7 +367,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(18)),
+                decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18))),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -403,15 +403,12 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
                                   Text('$s', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                                   const SizedBox(width: 4),
                                   Expanded(
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(4),
-                                      child: LinearProgressIndicator(
+                                    child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(4))), child: LinearProgressIndicator(
                                         value: total == 0 ? 0 : counts[s]! / total,
                                         minHeight: 6,
                                         color: _yellow,
                                         backgroundColor: AppColors.muted.withValues(alpha: 0.18),
-                                      ),
-                                    ),
+                                      )),
                                   ),
                                   const SizedBox(width: 6),
                                   SizedBox(
@@ -510,7 +507,7 @@ class _ReviewTile extends StatelessWidget {
     final initial = review.authorName.isEmpty ? '?' : review.authorName.characters.first.toUpperCase();
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16)),
+      decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -519,10 +516,7 @@ class _ReviewTile extends StatelessWidget {
               onTap: review.listingTitle == null ? null : () => openReviewListing(context, review.listingId!),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                decoration: ShapeDecoration(color: AppColors.primary.withValues(alpha: 0.08), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(10))),
                 child: Row(
                   children: [
                     Icon(Icons.sell_outlined, size: 16, color: AppColors.primary),
@@ -614,16 +608,13 @@ class _ReviewTile extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 8),
                       child: GestureDetector(
                         onTap: () => _openPhoto(context, path),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.network(
+                        child: ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(10))), child: Image.network(
                             Supabase.instance.client.storage.from('review-photos').getPublicUrl(path),
                             width: 72,
                             height: 72,
                             fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const SizedBox(width: 72, height: 72),
-                          ),
-                        ),
+                          )),
                       ),
                     ),
                 ],
@@ -635,7 +626,7 @@ class _ReviewTile extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12)),
+              decoration: ShapeDecoration(color: AppColors.background, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

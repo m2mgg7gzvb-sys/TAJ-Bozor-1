@@ -93,7 +93,7 @@ ThemeData buildAppTheme({bool dark = false}) {
         minimumSize: const Size.fromHeight(54),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
@@ -101,7 +101,7 @@ ThemeData buildAppTheme({bool dark = false}) {
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary,
         side: BorderSide(color: line),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
@@ -139,7 +139,7 @@ ThemeData buildAppTheme({bool dark = false}) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       alignment: Alignment.center,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(28)),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       // Текст окон зелёный, как на сайте (в тёмной теме остаётся светлым)
       titleTextStyle: TextStyle(
@@ -157,7 +157,7 @@ ThemeData buildAppTheme({bool dark = false}) {
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(
+      shape: const ContinuousRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
     ),
@@ -165,7 +165,7 @@ ThemeData buildAppTheme({bool dark = false}) {
       color: surface,
       surfaceTintColor: Colors.transparent,
       elevation: 8,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
       textStyle: TextStyle(color: ink, fontSize: 15),
     ),
     // Всплывающие уведомления в фирменном стиле: тёмно-зелёная плашка с золотой каймой.
@@ -175,7 +175,7 @@ ThemeData buildAppTheme({bool dark = false}) {
       elevation: 0,
       contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
       actionTextColor: const Color(0xFFFFE08A),
-      shape: RoundedRectangleBorder(
+      shape: ContinuousRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: Color(0x88E0A526)),
       ),
@@ -187,15 +187,11 @@ ThemeData buildAppTheme({bool dark = false}) {
 ThemeData buildDarkTheme() => buildAppTheme(dark: true);
 
 /// Карточка с мягкой тенью (белая в светлой теме, тёмно-зелёная в тёмной).
-BoxDecoration cardDecoration({double radius = 20}) => BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(radius),
-      boxShadow: [
+BoxDecoration cardDecoration({double radius = 20}) => ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(radius)), boxShadow: [
         BoxShadow(
           color: const Color(0xFF0B1F1A).withValues(alpha: 0.06),
           blurRadius: 24,
           spreadRadius: -4,
           offset: const Offset(0, 10),
         ),
-      ],
-    );
+      ]);

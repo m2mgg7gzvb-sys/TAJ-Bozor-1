@@ -195,7 +195,7 @@ class _VoiceBarsState extends State<VoiceBars> with SingleTickerProviderStateMix
                     child: Container(
                       width: 6,
                       height: 4 + 34 * _shape[i] * lvl * (0.6 + 0.4 * (0.5 + 0.5 * math.sin(t + i * 1.1))),
-                      decoration: BoxDecoration(color: kCallGold, borderRadius: BorderRadius.circular(3)),
+                      decoration: ShapeDecoration(color: kCallGold, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(3))),
                     ),
                   ),
               ],

@@ -455,10 +455,7 @@ class _Header extends StatelessWidget {
         Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(14),
-          ),
+          decoration: ShapeDecoration(color: AppColors.primary, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14))),
           child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white),
         ),
       ],
@@ -542,10 +539,7 @@ class _SectionTitle extends StatelessWidget {
         Container(
           width: 4,
           height: 22,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(2),
-          ),
+          decoration: ShapeDecoration(color: AppColors.primary, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(2))),
         ),
         const SizedBox(width: 10),
         Text(

@@ -461,7 +461,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                     if (city != null && city.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(20)),
+                        decoration: ShapeDecoration(color: AppColors.mint, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(20))),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -481,9 +481,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 if (item['lat'] != null && item['lng'] != null) ...[
                   // Превью карты не перехватывает прокрутку страницы: iframe карты не получает касаний,
                   // их ловит прозрачный слой сверху; нажатие открывает полную карту.
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: SizedBox(
+                  ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))), child: SizedBox(
                       height: 180,
                       child: Stack(
                         fit: StackFit.expand,
@@ -501,8 +499,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                           ),
                         ],
                       ),
-                    ),
-                  ),
+                    )),
                   const SizedBox(height: 8),
                 ],
                 if (address != null && address.isNotEmpty) ...[
@@ -519,7 +516,7 @@ class _ListingDetailScreenState extends State<ListingDetailScreen> {
                 if (_isOwner && item['status'] == 'moderation') ...[
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: const Color(0xFFFFF4DE), borderRadius: BorderRadius.circular(14)),
+                    decoration: ShapeDecoration(color: const Color(0xFFFFF4DE), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14))),
                     child: const Text('На проверке · до 30 минут',
                         style: TextStyle(color: Color(0xFF9A5B00), fontWeight: FontWeight.w700)),
                   ),
@@ -814,7 +811,7 @@ class _PriceHint extends StatelessWidget {
                 : 'Выше среднего на ${diff.round()}%';
         return Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(12)),
+          decoration: ShapeDecoration(color: AppColors.mint, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))),
           child: Row(
             children: [
               const Icon(Icons.insights_rounded, color: AppColors.primary),

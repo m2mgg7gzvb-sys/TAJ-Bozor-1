@@ -335,7 +335,7 @@ class _ChatTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: ListTile(
         onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         // Переписка из профиля (без объявления) — аватар собеседника
         leading: listing == null
@@ -344,9 +344,7 @@ class _ChatTile extends StatelessWidget {
                 url: (chat['_other'] as Map<String, dynamic>?)?['avatar_url'] as String?,
                 radius: 28,
               )
-            : ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
+            : ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))), child: SizedBox(
                   width: 56,
                   height: 56,
                   child: photo == null
@@ -355,8 +353,7 @@ class _ChatTile extends StatelessWidget {
                           child: const Icon(Icons.image_outlined, color: AppColors.primary),
                         )
                       : Image.network(photo, fit: BoxFit.cover),
-                ),
-              ),
+                )),
         title: Text(
           _otherName(chat),
           maxLines: 1,
@@ -418,7 +415,7 @@ class _Tile extends StatelessWidget {
       borderRadius: BorderRadius.circular(18),
       child: ListTile(
         onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
         leading: CircleAvatar(
           backgroundColor: AppColors.mint,
           child: Icon(icon, color: AppColors.primary),
@@ -431,7 +428,7 @@ class _Tile extends StatelessWidget {
             if (badge != null && badge! > 0)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(999)),
+                decoration: ShapeDecoration(color: Colors.red, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(999))),
                 child: Text(
                   '$badge',
                   style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),

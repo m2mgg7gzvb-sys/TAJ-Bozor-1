@@ -139,18 +139,14 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
 
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
+      decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(28)), boxShadow: [
           BoxShadow(
             color: AppColors.ink.withValues(alpha: 0.08),
             blurRadius: 32,
             spreadRadius: -6,
             offset: const Offset(0, 14),
           ),
-        ],
-      ),
+        ]),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -393,17 +389,13 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
         child: Container(
           height: 56,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(colors: colors),
-            boxShadow: [
+          decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)), gradient: LinearGradient(colors: colors), boxShadow: [
               BoxShadow(
                 color: AppColors.primary.withValues(alpha: 0.3),
                 blurRadius: 16,
                 offset: const Offset(0, 8),
               ),
-            ],
-          ),
+            ]),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             child: verifying

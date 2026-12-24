@@ -54,7 +54,7 @@ class _DeleteDialogState extends State<_DeleteDialog> {
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
             side: BorderSide(color: AppColors.primary.withValues(alpha: 0.35)),
           ),
           onPressed: () => Navigator.pop(context, false),
@@ -64,7 +64,7 @@ class _DeleteDialogState extends State<_DeleteDialog> {
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(50),
             backgroundColor: AppColors.ruby,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
           ),
           onPressed: ready ? () => Navigator.pop(context, true) : null,
           child: const Text('Удалить', style: TextStyle(fontWeight: FontWeight.w700)),

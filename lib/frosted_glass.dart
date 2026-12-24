@@ -64,29 +64,21 @@ class GlassWindow extends StatelessWidget {
             child: ClipPath(
               clipper: _OutsideRRectClipper(radius),
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: br,
-                  boxShadow: const [
+                decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: br), boxShadow: const [
                     BoxShadow(
                       color: Color(0x80000000),
                       blurRadius: 50,
                       spreadRadius: -12,
                       offset: Offset(0, 25),
                     ),
-                  ],
-                ),
+                  ]),
               ),
             ),
           ),
-          ClipRRect(
-            borderRadius: br,
-            child: BackdropFilter(
+          ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: br)), child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: br,
-                  color: tint ?? Colors.white.withValues(alpha: 0.10),
-                ),
+                decoration: ShapeDecoration(shape: ContinuousRectangleBorder(borderRadius: br), color: tint ?? Colors.white.withValues(alpha: 0.10)),
                 // Светлая рамка рисуется плавным градиентом по контуру, а не разными сторонами
                 // Border: на скруглённых концах стороны стыковались и давали белые пятна.
                 child: CustomPaint(
@@ -94,8 +86,7 @@ class GlassWindow extends StatelessWidget {
                   child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
                 ),
               ),
-            ),
-          ),
+            )),
         ],
       ),
     );

@@ -188,7 +188,7 @@ Future<String?> askReason(BuildContext context, String title, {bool required = f
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(50),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
           ),
           onPressed: () => Navigator.pop(ctx),
           child: Text(tr('Отмена', 'Бекор'), style: TextStyle(fontWeight: FontWeight.w700)),

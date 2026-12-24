@@ -73,7 +73,7 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: AppColors.mint, borderRadius: BorderRadius.circular(16)),
+            decoration: ShapeDecoration(color: AppColors.mint, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16))),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

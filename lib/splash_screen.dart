@@ -132,17 +132,13 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                           final pulse = 0.5 + 0.5 * math.sin(_loop.value * 2 * math.pi);
                           return Container(
                             padding: const EdgeInsets.all(26),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.10),
-                              borderRadius: BorderRadius.circular(44),
-                              boxShadow: [
+                            decoration: ShapeDecoration(color: Colors.white.withValues(alpha: 0.10), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(44)), boxShadow: [
                                 BoxShadow(
                                   color: const Color(0xFF7CF0C2).withValues(alpha: 0.12 + 0.12 * pulse),
                                   blurRadius: 30 + 10 * pulse,
                                   spreadRadius: 2,
                                 ),
-                              ],
-                            ),
+                              ]),
                             child: child,
                           );
                         },

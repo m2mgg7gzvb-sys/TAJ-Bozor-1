@@ -29,10 +29,7 @@ class SafetyTipsScreen extends StatelessWidget {
           final (icon, title, text) = _tips[i];
           return Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: ShapeDecoration(color: Theme.of(context).cardColor, shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(14))),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

@@ -65,7 +65,7 @@ Future<void> showCityPicker(BuildContext context) {
     context: context,
     showDragHandle: true,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
+    shape: const ContinuousRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
     builder: (ctx) {
       final current = selectedCity.value;
       final cities = <String?>[null, ...tajCities];
@@ -105,7 +105,7 @@ Future<void> showCityPicker(BuildContext context) {
                         final city = cities[i];
                         final selected = city == current;
                         return ListTile(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16)),
                           title: Text(
                             city ?? tr('Все города', 'Ҳама шаҳрҳо'),
                             style: TextStyle(

@@ -119,10 +119,7 @@ class _Sheet extends StatelessWidget {
               Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD5DAD8),
-                  borderRadius: BorderRadius.circular(2),
-                ),
+                decoration: ShapeDecoration(color: const Color(0xFFD5DAD8), shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(2))),
               ),
               const SizedBox(height: 18),
               FilledButton(

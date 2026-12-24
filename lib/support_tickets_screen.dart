@@ -149,7 +149,7 @@ class _SupportTicketsScreenState extends State<SupportTicketsScreen> {
           borderRadius: BorderRadius.circular(18),
           child: ListTile(
             onTap: closed ? null : () => _open(id),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(18)),
             leading: Container(
               width: 16,
               height: 16,

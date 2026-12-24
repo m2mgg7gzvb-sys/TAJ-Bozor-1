@@ -26,9 +26,7 @@ class ChatImage extends StatelessWidget {
             child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
           );
         }
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Image.network(
+        return ClipPath(clipper: ShapeBorderClipper(shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(12))), child: Image.network(
             snap.data!,
             width: 220,
             fit: BoxFit.cover,
@@ -37,8 +35,7 @@ class ChatImage extends StatelessWidget {
               height: 120,
               child: Center(child: Text('Не удалось загрузить фото')),
             ),
-          ),
-        );
+          ));
       },
     );
   }

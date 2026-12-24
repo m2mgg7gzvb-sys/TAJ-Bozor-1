@@ -198,13 +198,9 @@ class _MapPickerPageState extends State<_MapPickerPage> {
           ),
           Container(
             width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-              boxShadow: [
+            decoration: ShapeDecoration(color: AppColors.surface, shape: ContinuousRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(24))), boxShadow: [
                 BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, -4)),
-              ],
-            ),
+              ]),
             padding: EdgeInsets.fromLTRB(16, 16, 16, bottomPadding + 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,

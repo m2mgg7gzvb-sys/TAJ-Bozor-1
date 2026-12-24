@@ -26,7 +26,7 @@ Future<void> showUserComplaintDialog(BuildContext context, String userId) async 
                   minimumSize: const Size.fromHeight(50),
                   foregroundColor: AppColors.ink,
                   alignment: Alignment.centerLeft,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: ContinuousRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   side: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
                 ),
                 onPressed: () => Navigator.pop(ctx, r),
