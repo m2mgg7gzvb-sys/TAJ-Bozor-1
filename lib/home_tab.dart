@@ -566,7 +566,7 @@ class _SearchFieldState extends State<_SearchField> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           child: Row(
             children: [
-              const Icon(Icons.search_rounded, size: 26, color: AppColors.primary),
+              const Icon(Icons.search_rounded, size: 26, color: Colors.black),
               const SizedBox(width: 10),
               Expanded(
                 child: AnimatedSwitcher(

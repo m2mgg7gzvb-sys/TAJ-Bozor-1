@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -29,6 +30,8 @@ Future<String?> enablePush() async {
   final error = data['error'];
   if (error == 'denied') return 'Разрешите уведомления в настройках браузера';
   if (error == 'unsupported') {
+    // В приложении (Android) push пока не подключён через Firebase, текст про браузер не показываем.
+    if (!kIsWeb) return 'Push-уведомления в приложении появятся в следующей версии';
     return 'Этот браузер не поддерживает уведомления. Откройте сайт в Chrome или Samsung Internet. На iPhone сначала добавьте сайт на экран «Домой»';
   }
   if (error != null) return 'Не удалось включить уведомления: $error';
