@@ -402,7 +402,10 @@ class _HomeTabState extends State<HomeTab> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: SizedBox(
                       width: double.infinity,
-                      child: Row(
+                      // Уменьшаем текст и значок, если на узком экране не влезают (значок TOP не обрезается)
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                         Text(
@@ -418,6 +421,7 @@ class _HomeTabState extends State<HomeTab> {
                         const SizedBox(width: 4),
                         _TopBadge(onTap: _openTopSheet),
                       ],
+                    ),
                     ),
                     ),
                   ),

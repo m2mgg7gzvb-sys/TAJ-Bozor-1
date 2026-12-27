@@ -2,6 +2,7 @@ import 'dart:async';
 import 'taj_toast.dart';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -321,7 +322,8 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: widget.codeLength,
-              autofillHints: const [AutofillHints.oneTimeCode],
+              // На Android автозаполнение рисует зелёную рамку вокруг полей, поэтому только для веба.
+              autofillHints: kIsWeb ? const [AutofillHints.oneTimeCode] : null,
               enabled: !success && !error,
               decoration: const InputDecoration(counterText: '', border: InputBorder.none),
             ),

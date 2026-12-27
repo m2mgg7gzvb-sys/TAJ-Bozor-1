@@ -1237,7 +1237,9 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        leadingWidth: _otherId == null ? null : 104,
+        leadingWidth: _otherId == null ? null : 92,
+        // Имя и время ближе к аватарке
+        titleSpacing: 4,
         leading: _otherId == null
             ? null
             : Row(
@@ -1347,12 +1349,16 @@ class _ChatScreenState extends State<ChatScreen> {
           if (_peerContacts?.whatsappUri != null)
             IconButton(
               tooltip: tr('Написать в WhatsApp', 'Навиштан дар WhatsApp'),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               icon: Image.asset('assets/icons/whatsapp_logo.png', width: 26, height: 26),
               onPressed: () => _openMessenger(_peerContacts!.whatsappUri, 'WhatsApp'),
             ),
           if (_peerContacts?.telegramUri != null)
             IconButton(
               tooltip: tr('Написать в Telegram', 'Навиштан дар Telegram'),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               icon: Image.asset('assets/icons/telegram_logo.png', width: 26, height: 26),
               onPressed: () => _openMessenger(
                 _peerContacts!.telegramUri,
