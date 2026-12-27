@@ -5,6 +5,10 @@ import 'otp_code_view.dart';
 import 'theme.dart';
 import 'green_button.dart';
 
+/// Тестовый аккаунт для проверки в Google Play: вход по паролю только для него.
+/// Для остальных пользователей вход остаётся по коду из письма.
+const _reviewEmail = 'review@example.com';
+
 /// Регистрация и вход по почте.
 /// Шаг 1: почта (и имя при регистрации) → Supabase присылает 6-значный код.
 /// Шаг 2: код из письма → verifyOTP создаёт сессию.
@@ -37,6 +41,22 @@ class _AuthScreenState extends State<AuthScreen> {
 
   bool _validEmail(String v) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(v);
 
+  /// Запрашивает пароль для тестового аккаунта.
+  Future<String?> _askReviewPassword() {
+    final ctrl = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Пароль'),
+        content: TextField(controller: ctrl, obscureText: true, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
+          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Войти')),
+        ],
+      ),
+    ).whenComplete(ctrl.dispose);
+  }
+
   Future<void> _sendCode() async {
     final email = _emailCtrl.text.trim();
     final name = _nameCtrl.text.trim();
@@ -46,6 +66,24 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     if (!_validEmail(email)) {
       setState(() => _error = 'Проверьте почту');
+      return;
+    }
+    if (!_isRegister && email.toLowerCase() == _reviewEmail) {
+      final password = await _askReviewPassword();
+      if (password == null || password.isEmpty) return;
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+      try {
+        await _db.auth.signInWithPassword(email: email, password: password);
+      } on AuthException {
+        setState(() => _error = 'Неверный пароль');
+      } catch (_) {
+        setState(() => _error = 'Не удалось войти. Проверьте сеть');
+      } finally {
+        if (mounted) setState(() => _loading = false);
+      }
       return;
     }
     setState(() {
