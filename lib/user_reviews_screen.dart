@@ -440,7 +440,14 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
                     icon: const Icon(Icons.swap_vert_rounded, size: 18),
                     label: Text(_sortLabel),
                   ),
-                  if (_me.isNotEmpty)
+                  if (_me.isNotEmpty && widget.byAuthor)
+                    // Экран «Мои отзывы» уже открыт: кнопка горит, нажатие ничего не делает
+                    FilledButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.rate_review_outlined, size: 18),
+                      label: Text(tr('Мои отзывы', 'Бознигариҳои ман')),
+                    )
+                  else if (_me.isNotEmpty)
                     OutlinedButton.icon(
                       onPressed: _openMyReviews,
                       icon: const Icon(Icons.rate_review_outlined, size: 18),

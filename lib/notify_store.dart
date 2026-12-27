@@ -53,6 +53,9 @@ void startNotifications() {
   _onSession(Supabase.instance.client.auth.currentSession);
 }
 
+/// Какой чат сейчас открыт на экране: о новых сообщениях в нём баннер не показываем.
+String? openConversationId;
+
 void _onSession(Session? session) {
   _channel?.unsubscribe();
   _channel = null;
@@ -97,7 +100,7 @@ void _onSession(Session? session) {
       table: 'messages',
       callback: (payload) {
         final row = payload.newRecord;
-        if (row['sender_id'] != me) {
+        if (row['sender_id'] != me && row['conversation_id'] != openConversationId) {
           showTopBanner('Новое сообщение', (row['body'] as String?) ?? '');
         }
         refreshUnread();

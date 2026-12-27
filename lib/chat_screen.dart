@@ -579,6 +579,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     setBrowserThemeColor(darkMode.value ? '#0C1513' : '#E7EEEB');
     markChatRead(widget.conversationId);
+    openConversationId = widget.conversationId;
     if (widget.initialText != null) _ctrl.text = widget.initialText!;
     if (!widget.joinMode) _startStream();
     _loadStaff();
@@ -591,6 +592,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    if (openConversationId == widget.conversationId) openConversationId = null;
     setBrowserThemeColor(darkMode.value ? '#0C1513' : '#F4F7F6');
     // Вышли из переписки, а отзыв ещё не оставлен: напоминаем баннером сверху
     if (_showReview) {

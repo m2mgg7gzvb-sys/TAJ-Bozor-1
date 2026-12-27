@@ -483,7 +483,8 @@ class _BalanceCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
       decoration: BoxDecoration(
-        color: AppColors.mint,
+        // В тёмной теме не светлый фон, в светлой оставляем
+        color: darkMode.value ? AppColors.surface : AppColors.mint,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: AppColors.line),
       ),
