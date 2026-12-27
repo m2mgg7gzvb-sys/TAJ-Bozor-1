@@ -63,7 +63,6 @@ jobs:
               'android.permission.ACCESS_COARSE_LOCATION',
               'android.permission.READ_MEDIA_IMAGES',
               'android.permission.READ_MEDIA_VIDEO',
-              'android.permission.READ_EXTERNAL_STORAGE',
               'android.permission.POST_NOTIFICATIONS',
               'android.permission.VIBRATE',
           ]
@@ -150,7 +149,31 @@ jobs:
           "$BT/apksigner" verify "$RUNNER_TEMP/app-release-signed.apk"
           cp "$RUNNER_TEMP/app-release-signed.apk" build/app-release-signed.apk
 
+      - name: Собрать AAB для Google Play
+        run: |
+          BUILD_NUMBER=$(( $(date +%s) / 60 ))
+          flutter build appbundle --release --build-number=$BUILD_NUMBER
+
+      - name: Подписать AAB ключом TAJ Bozor
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          cp build/app/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/app-release-signed.aab"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEYSTORE_PASSWORD" -sigalg SHA256withRSA -digestalg SHA-256 \
+            "$RUNNER_TEMP/app-release-signed.aab" "$KEY_ALIAS"
+          jarsigner -verify "$RUNNER_TEMP/app-release-signed.aab"
+          cp "$RUNNER_TEMP/app-release-signed.aab" build/app-release-signed.aab
+
       - uses: actions/upload-artifact@v4
         with:
           name: app-release-signed
           path: build/app-release-signed.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab-signed
+          path: build/app-release-signed.aab

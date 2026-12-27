@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'taj_toast.dart';
 import 'ig_dialog.dart';
@@ -20,6 +21,11 @@ const promotePlans = [
 /// Окно «TOP»: выбор срока и кнопка оплаты.
 /// Онлайн-оплата ещё не подключена, поэтому кнопка пока неактивна.
 Future<void> showPromoteSheet(BuildContext context, {required String listingId, required String title}) {
+  // В приложении (Android) покупка TOP пока отключена: по правилам Google Play нужна Play Billing.
+  if (!kIsWeb) {
+    showTajToast(const SnackBar(content: Text('Покупка TOP в приложении пока недоступна')));
+    return Future.value();
+  }
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -231,6 +237,11 @@ class _PromoteSheetState extends State<_PromoteSheet> {
 
 /// Окно TOP с главной: отмечаем несколько объявлений, у каждого свой срок, внизу общая цена.
 Future<void> showTopPickSheet(BuildContext context) {
+  // В приложении (Android) покупка TOP пока отключена: по правилам Google Play нужна Play Billing.
+  if (!kIsWeb) {
+    showTajToast(const SnackBar(content: Text('Покупка TOP в приложении пока недоступна')));
+    return Future.value();
+  }
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
