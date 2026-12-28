@@ -65,6 +65,14 @@ Deno.serve(async (req) => {
     // Получатель — собеседник отправителя в этой переписке.
     const other = conv.buyer_id === m.sender_id ? conv.seller_id : conv.buyer_id;
     if (!other) return new Response('no recipient', { status: 200 });
+    // Получатель отключил уведомления для этой переписки — пуш не отправляем.
+    const { data: pref } = await db
+      .from('conversation_prefs')
+      .select('muted')
+      .eq('user_id', other)
+      .eq('conversation_id', m.conversation_id)
+      .maybeSingle();
+    if (pref?.muted) return new Response('muted', { status: 200 });
     userIds = [other];
     title = 'Новое сообщение';
     text = m.body ?? '';
