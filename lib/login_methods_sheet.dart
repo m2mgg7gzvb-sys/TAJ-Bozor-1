@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,6 +9,7 @@ import 'telegram_login.dart';
 import 'theme.dart';
 
 const _linkRedirect = 'https://app.tajbozor.pro';
+const _appLinkRedirect = 'com.tajbozor.app://login-callback';
 
 /// Шторка «Способы входа»: что привязано к аккаунту и что можно привязать ещё.
 Future<void> showLoginMethodsSheet(BuildContext context) {
@@ -108,7 +110,7 @@ class _LoginMethodsSheetState extends State<_LoginMethodsSheet> {
   Future<void> _linkOAuth(OAuthProvider provider) async {
     setState(() => _error = null);
     try {
-      await Supabase.instance.client.auth.linkIdentity(provider, redirectTo: _linkRedirect);
+      await Supabase.instance.client.auth.linkIdentity(provider, redirectTo: kIsWeb ? _linkRedirect : _appLinkRedirect);
     } catch (_) {
       _fail(tr(
         'Не удалось привязать. Возможно, этот способ уже привязан к другому аккаунту.',

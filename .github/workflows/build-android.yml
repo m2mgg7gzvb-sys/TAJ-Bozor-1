@@ -78,6 +78,17 @@ jobs:
           )
           if '<queries>' not in m:
               m = m.replace('</manifest>', queries + '</manifest>', 1)
+          # Возврат из Google в приложение: схема com.tajbozor.app://login-callback
+          deeplink = (
+              '        <intent-filter android:autoVerify="false">\n'
+              '            <action android:name="android.intent.action.VIEW"/>\n'
+              '            <category android:name="android.intent.category.DEFAULT"/>\n'
+              '            <category android:name="android.intent.category.BROWSABLE"/>\n'
+              '            <data android:scheme="com.tajbozor.app" android:host="login-callback"/>\n'
+              '        </intent-filter>\n'
+          )
+          if 'com.tajbozor.app' not in m:
+              m = m.replace('</activity>', deeplink + '        </activity>', 1)
           manifest.write_text(m, encoding='utf-8')
           PY
 

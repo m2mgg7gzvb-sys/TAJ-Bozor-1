@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'taj_toast.dart';
 
@@ -14,6 +15,8 @@ import 'theme.dart';
 
 /// Адрес сайта, куда возвращается вход через Apple и Google.
 const _siteUrl = 'https://app.tajbozor.pro';
+/// Схема приложения: после входа Google возвращает сюда, а не в браузер.
+const _appRedirect = 'com.tajbozor.app://login-callback';
 
 /// Экран входа поверх вкладки. Закрывается сам, как только человек вошёл.
 class LoginRoute extends StatefulWidget {
@@ -125,7 +128,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
       // prompt=select_account: Google каждый раз спрашивает, каким аккаунтом войти.
       await Supabase.instance.client.auth.signInWithOAuth(
         provider,
-        redirectTo: _siteUrl,
+        redirectTo: kIsWeb ? _siteUrl : _appRedirect,
         queryParams: const {'prompt': 'select_account'},
       );
     } catch (_) {
