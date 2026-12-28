@@ -824,8 +824,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_otherId == null) return null;
     const base = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
     if (_peerAction == 'typing') {
-      return Text('• • • ${tr('печатает', 'навишта истодааст')}',
-          style: base.copyWith(color: AppColors.primary));
+      return _TypingStatus(label: tr('печатает', 'навишта истодааст'));
     }
     if (_peerAction == 'recording') {
       return Text(tr('записывает голос', 'паёми овозӣ сабт мекунад'),
@@ -2091,4 +2090,60 @@ String _callDuration(int secs) {
   final m = (secs % 3600) ~/ 60;
   final s = secs % 60;
   return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+}
+
+/// «печатает» с тремя точками, которые по очереди подпрыгивают (как в Instagram).
+class _TypingStatus extends StatefulWidget {
+  const _TypingStatus({required this.label});
+
+  final String label;
+
+  @override
+  State<_TypingStatus> createState() => _TypingStatusState();
+}
+
+class _TypingStatusState extends State<_TypingStatus> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.muted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(widget.label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: color)),
+        const SizedBox(width: 4),
+        AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(3, (i) {
+              // Каждая точка сдвинута по фазе, поэтому они подпрыгивают по очереди.
+              final phase = (_c.value - i * 0.18) % 1.0;
+              final lift = phase < 0.3 ? -3.0 * (1 - (phase / 0.3 - 0.5).abs() * 2) : 0.0;
+              return Transform.translate(
+                offset: Offset(0, lift),
+                child: Container(
+                  width: 4,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(horizontal: 1.2),
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+              );
+            }),
+          ),
+        ),
+      ],
+    );
+  }
 }
