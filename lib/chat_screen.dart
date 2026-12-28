@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import 'lang_store.dart';
@@ -267,6 +268,7 @@ class _ChatScreenState extends State<ChatScreen> {
   DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime? _otherSeen;
   String? _peerAction; // 'typing' | 'recording'
+  Map<String, dynamic>? _replyTo; // сообщение, на которое отвечаем
 
   void _startStream() {
     _stream = Supabase.instance.client
@@ -897,6 +899,86 @@ class _ChatScreenState extends State<ChatScreen> {
     ));
   }
 
+  /// Короткий текст сообщения для цитаты и полосы ответа.
+  String _snippetOf(Map<String, dynamic> m) {
+    switch (m['attachment_kind']) {
+      case 'image':
+        return tr('Фото', 'Акс');
+      case 'audio':
+        return tr('Голосовое сообщение', 'Паёми овозӣ');
+      case 'file':
+        return (m['attachment_name'] ?? tr('Файл', 'Файл')).toString();
+      case 'call':
+        return tr('Звонок', 'Занг');
+    }
+    return (m['body'] as String?) ?? '';
+  }
+
+  /// Цитата над сообщением, которое является ответом.
+  Widget _replyQuote(String id, List<Map<String, dynamic>> items, bool mine) {
+    Map<String, dynamic>? src;
+    for (final x in items) {
+      if (x['id'] == id) {
+        src = x;
+        break;
+      }
+    }
+    final text = src == null ? tr('Сообщение', 'Паём') : _snippetOf(src);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
+      ),
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 13, color: AppColors.muted),
+      ),
+    );
+  }
+
+  /// Полоса «Ответ» над полем ввода с кнопкой отмены.
+  Widget _replyBar() {
+    final r = _replyTo!;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(tr('Ответ', 'Ҷавоб'),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                Text(
+                  _snippetOf(r),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, size: 20),
+            onPressed: () => setState(() => _replyTo = null),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _sending) return;
@@ -913,8 +995,10 @@ class _ChatScreenState extends State<ChatScreen> {
         'conversation_id': widget.conversationId,
         'sender_id': _me,
         'body': text,
+        'reply_to': _replyTo?['id'],
       });
       _ctrl.clear();
+      if (mounted) setState(() => _replyTo = null);
     } catch (e) {
       if (mounted) {
         final limited = '$e'.contains('rate_limited');
@@ -1027,7 +1111,9 @@ class _ChatScreenState extends State<ChatScreen> {
       'attachment_url': path,
       'attachment_kind': kind,
       'attachment_name': name,
+      'reply_to': _replyTo?['id'],
     });
+    if (mounted) setState(() => _replyTo = null);
   }
 
   /// Выбор файла с телефона или компьютера (до 20 МБ).
@@ -1084,7 +1170,14 @@ class _ChatScreenState extends State<ChatScreen> {
         _snack(tr('Разрешите доступ к микрофону', 'Дастрасӣ ба микрофонро иҷозат диҳед'));
         return;
       }
-      await _recorder.start(const RecordConfig(encoder: AudioEncoder.opus), path: 'voice');
+      try {
+        final dir = await getTemporaryDirectory();
+        final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+      } catch (_) {
+        _snack(tr('Не удалось начать запись', 'Сабти овоз оғоз нашуд'));
+        return;
+      }
       _recElapsed = Duration.zero;
       _recTimer?.cancel();
       _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -1261,7 +1354,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ],
               ),
-        title: GestureDetector(
+        title: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width - 210).clamp(120.0, 1000.0)),
+          child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Нажатие на имя открывает профиль собеседника.
           onTap: _otherId == null ? null : () => _openProfile(_otherId!),
@@ -1275,6 +1370,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     ? _profiles[_otherId!]!['name'] as String
                     : widget.title,
                 style: const TextStyle(fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               if (_statusWidget() != null) _statusWidget()!,
               // ID чата в шапке только там, где нет меню с троеточием (поддержка, чат сотрудника)
@@ -1283,6 +1380,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
             ],
           ),
+        ),
         ),
         // Полоса объявления под шапкой: название и цена. Нажатие открывает объявление.
         bottom: _listing == null
@@ -1589,7 +1687,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     final senderId = m['sender_id'] as String?;
                     final prof = senderId == null ? null : _profiles[senderId];
                     final name = (prof?['name'] as String?)?.trim();
-                    final bubble = Container(
+                    final bubbleBox = Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       constraints: const BoxConstraints(maxWidth: 260),
                       decoration: _raised(
@@ -1600,6 +1698,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (m['reply_to'] != null) _replyQuote(m['reply_to'] as String, items, mine),
                           if (m['attachment_kind'] == 'image' && m['attachment_url'] != null)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
@@ -1622,6 +1721,11 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                         ],
                       ),
+                    );
+                    final bubble = GestureDetector(
+                      // Долгое нажатие на любое сообщение — ответить на него
+                      onLongPress: () => setState(() => _replyTo = m),
+                      child: bubbleBox,
                     );
                     final day = _tajikDay(m['created_at'] as String?);
                     final prevDay = items.length - 1 - i > 0
@@ -1691,6 +1795,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
           if (_isSeller) _quickReplies(),
+          if (_replyTo != null) _replyBar(),
           SafeArea(
             top: false,
             child: Padding(
