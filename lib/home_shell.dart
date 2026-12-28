@@ -46,6 +46,7 @@ class _HomeShellState extends State<HomeShell> {
     _index = tabIndex.value;
     tabIndex.addListener(_onTabChanged);
     FavoritesStore.load();
+    if (!kIsWeb) unawaited(initPushOpen());
     // Подпись последней вкладки меняется после входа и выхода: «Войти» → «Профиль».
     isAdminNow.addListener(_onAdminChanged);
     _loadAdmin();

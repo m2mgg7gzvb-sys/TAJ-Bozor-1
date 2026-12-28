@@ -38,6 +38,7 @@ Deno.serve(async (req) => {
   let title = 'TAJ Bozor';
   let text = '';
   let url = '/';
+  let conversationId = '';
 
   if (body.table === 'notifications') {
     const { data: n } = await db
@@ -74,6 +75,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (pref?.muted) return new Response('muted', { status: 200 });
     userIds = [other];
+    conversationId = m.conversation_id ?? '';
     title = 'Новое сообщение';
     text = m.body ?? '';
   } else {
@@ -88,7 +90,7 @@ Deno.serve(async (req) => {
   const subs = (allSubs ?? []).filter((s) => !s.endpoint.startsWith('fcm:'));
   const fcmSubs = (allSubs ?? []).filter((s) => s.endpoint.startsWith('fcm:'));
 
-  const fcmPayload = { title, body: text, url };
+  const fcmPayload = { title, body: text, url, conversationId };
   await Promise.all(
     fcmSubs.map(async (s) => {
       const token = s.endpoint.slice('fcm:'.length);
@@ -106,7 +108,7 @@ Deno.serve(async (req) => {
               message: {
                 token,
                 notification: { title: fcmPayload.title, body: fcmPayload.body },
-                data: { url: fcmPayload.url },
+                data: { url: fcmPayload.url, conversation_id: fcmPayload.conversationId },
                 android: { priority: 'high' },
               },
             }),
