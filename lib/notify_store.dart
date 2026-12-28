@@ -1,3 +1,4 @@
+import 'telegram_login.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -35,7 +36,12 @@ class _ResumeWatcher with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    if (Supabase.instance.client.auth.currentSession == null) return;
+    if (Supabase.instance.client.auth.currentSession == null) {
+      // Вернулись из Telegram или WhatsApp без входа: продолжаем ждать подтверждение.
+      final ctx = appNavigatorKey.currentState?.overlay?.context;
+      if (ctx != null) unawaited(resumeTelegramLogin(ctx));
+      return;
+    }
     _onSession(Supabase.instance.client.auth.currentSession);
     refreshUnread();
     notesRevision.value++;
