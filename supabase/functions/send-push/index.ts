@@ -4,12 +4,20 @@
 // Данные из запроса не доверяем: запись заново читается из базы по id.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { GoogleAuth } from 'npm:google-auth-library@9';
 
 webpush.setVapidDetails(
   Deno.env.get('VAPID_SUBJECT')!,
   Deno.env.get('VAPID_PUBLIC_KEY')!,
   Deno.env.get('VAPID_PRIVATE_KEY')!,
 );
+
+// Android: FCM HTTP v1. Ключ сервисного аккаунта Firebase хранится в секрете FIREBASE_SERVICE_ACCOUNT.
+const FCM_PROJECT_ID = 'taj-bozor-404c9';
+const fcmAuth = new GoogleAuth({
+  credentials: JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT') ?? '{}'),
+  scopes: ['https://www.googleapis.com/auth/firebase.messaging'],
+});
 
 const db = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -64,14 +72,54 @@ Deno.serve(async (req) => {
     return new Response('unknown table', { status: 200 });
   }
 
-  const { data: subs } = await db
+  const { data: allSubs } = await db
     .from('push_subscriptions')
     .select('endpoint, p256dh, auth')
     .in('user_id', userIds);
 
+  const subs = (allSubs ?? []).filter((s) => !s.endpoint.startsWith('fcm:'));
+  const fcmSubs = (allSubs ?? []).filter((s) => s.endpoint.startsWith('fcm:'));
+
+  const fcmPayload = { title, body: text, url };
+  await Promise.all(
+    fcmSubs.map(async (s) => {
+      const token = s.endpoint.slice('fcm:'.length);
+      try {
+        const accessToken = await fcmAuth.getAccessToken();
+        const res = await fetch(
+          `https://fcm.googleapis.com/v1/projects/${FCM_PROJECT_ID}/messages:send`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              message: {
+                token,
+                notification: { title: fcmPayload.title, body: fcmPayload.body },
+                data: { url: fcmPayload.url },
+                android: { priority: 'high' },
+              },
+            }),
+          },
+        );
+        // Токен устарел (приложение удалено или переустановлено): удаляем подписку.
+        if (res.status === 404 || res.status === 400) {
+          const err = await res.text();
+          if (err.includes('UNREGISTERED') || err.includes('INVALID_ARGUMENT')) {
+            await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
+          }
+        }
+      } catch (_) {
+        // Сеть или авторизация: пропускаем, уведомление не критично.
+      }
+    }),
+  );
+
   const payload = JSON.stringify({ title, body: text, url });
   await Promise.all(
-    (subs ?? []).map(async (s) => {
+    subs.map(async (s) => {
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },

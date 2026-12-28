@@ -123,6 +123,36 @@ jobs:
           root.write_text(lint_off + block + text, encoding='utf-8')
           PY
 
+      - name: Подключить Firebase (уведомления на Android)
+        run: |
+          cp firebase/google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          import pathlib, re
+          settings = [p for p in pathlib.Path('android').glob('settings.gradle*')]
+          app = list(pathlib.Path('android/app').glob('build.gradle*'))[0]
+          root = list(pathlib.Path('android').glob('build.gradle*'))[0]
+          kts = app.suffix == '.kts'
+          plugin_line = 'id("com.google.gms.google-services")' if kts else "id 'com.google.gms.google-services'"
+          if settings:
+              sp = settings[0]
+              st = sp.read_text(encoding='utf-8')
+              decl = ('id("com.google.gms.google-services") version "4.4.2" apply false' if sp.suffix == '.kts'
+                      else "id 'com.google.gms.google-services' version '4.4.2' apply false")
+              st = re.sub(r'^plugins \{\n', lambda m: m.group(0) + '    ' + decl + '\n', st, count=1, flags=re.M)
+              sp.write_text(st, encoding='utf-8')
+          else:
+              rt = root.read_text(encoding='utf-8')
+              rt = rt.replace('dependencies {', 'dependencies {\n        classpath "com.google.gms:google-services:4.4.2"', 1)
+              root.write_text(rt, encoding='utf-8')
+          at = app.read_text(encoding='utf-8')
+          if re.search(r'^plugins \{', at, flags=re.M):
+              at = re.sub(r'^plugins \{\n', lambda m: m.group(0) + '    ' + plugin_line + '\n', at, count=1, flags=re.M)
+          else:
+              at += ('\napply(plugin = "com.google.gms.google-services")\n' if kts
+                     else "\napply plugin: 'com.google.gms.google-services'\n")
+          app.write_text(at, encoding='utf-8')
+          PY
+
       - name: Собрать release APK
         run: |
           # versionCode должен расти с каждой сборкой (RuStore отклоняет меньший или равный).

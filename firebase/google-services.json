@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "300297798706",
+    "project_id": "taj-bozor-404c9",
+    "storage_bucket": "taj-bozor-404c9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:300297798706:android:c3bd34ec8f7781e778a82b",
+        "android_client_info": {
+          "package_name": "com.tajbozor.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcizB78stl8iHa6LJLLZWH0RH4gnP05c8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
