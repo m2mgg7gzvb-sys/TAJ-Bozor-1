@@ -131,16 +131,27 @@ class _ReviewSheetState extends State<_ReviewSheet> {
           .single();
       final reviewId = row['id'] as String;
       if (_photos.isNotEmpty) {
+        // Загрузка фото: без upsert (у бакета нет политики UPDATE), имя уникальное на каждую попытку.
+        final stamp = DateTime.now().millisecondsSinceEpoch;
         final paths = <String>[];
-        for (var i = 0; i < _photos.length; i++) {
-          final bytes = await _photos[i].readAsBytes();
-          final path = '$me/$reviewId/$i.jpg';
-          await _db.storage.from('review-photos').uploadBinary(
-                path,
-                bytes,
-                fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
-              );
-          paths.add(path);
+        try {
+          for (var i = 0; i < _photos.length; i++) {
+            final bytes = await _photos[i].readAsBytes();
+            final path = '$me/$reviewId/${stamp}_$i.jpg';
+            await _db.storage.from('review-photos').uploadBinary(
+                  path,
+                  bytes,
+                  fileOptions: const FileOptions(contentType: 'image/jpeg'),
+                );
+            paths.add(path);
+          }
+        } catch (_) {
+          if (!mounted) return;
+          setState(() => _sending = false);
+          showTajToast(
+            const SnackBar(content: Text('Отзыв сохранён, но фото не загрузились. Попробуйте ещё раз')),
+          );
+          return;
         }
         await _db.from('reviews').update({'photos': paths}).eq('id', reviewId);
       }

@@ -332,7 +332,7 @@ class _SheetState extends State<_Sheet> {
           const SizedBox(height: 14),
           // Все кнопки входа одного цвета; порядок и подписи зависят от вкладки.
           _PillButton(
-            label: _register ? 'Зарегистрироваться через Apple' : 'Продолжить с Apple',
+            label: 'Продолжить с Apple',
             icon: ColorFiltered(
               colorFilter: const ColorFilter.mode(AppColors.deep, BlendMode.srcIn),
               child: Image.asset('assets/icons/apple_logo.png', height: 22),
@@ -342,36 +342,39 @@ class _SheetState extends State<_Sheet> {
           ),
           const SizedBox(height: 6),
           _PillButton(
-            label: _register ? 'Зарегистрироваться через Google' : 'Продолжить с Google',
+            label: 'Продолжить с Google',
             icon: Image.asset('assets/icons/google_logo.png', height: 20),
             filled: false,
             onPressed: () => onGoogle(_register),
           ),
-          // Вход через WhatsApp и Telegram через бота: открывается чат, вход подтверждается сам
+          // WhatsApp в Android-версии скрыт: нужен бизнес-аккаунт Meta. На вебе кнопка остаётся.
+          if (kIsWeb) ...[
+            const SizedBox(height: 6),
+            _PillButton(
+              label: _register ? 'Зарегистрироваться через WhatsApp' : 'Продолжить с WhatsApp',
+              icon: Image.asset('assets/icons/whatsapp_logo.png', height: 22),
+              filled: false,
+              onPressed: () => startWhatsappLogin(context, register: _register),
+            ),
+          ],
+          // Вход через Telegram через бота: открывается чат, вход подтверждается сам
           const SizedBox(height: 6),
           _PillButton(
-            label: _register ? 'Зарегистрироваться через WhatsApp' : 'Продолжить с WhatsApp',
-            icon: Image.asset('assets/icons/whatsapp_logo.png', height: 22),
-            filled: false,
-            onPressed: () => startWhatsappLogin(context, register: _register),
-          ),
-          const SizedBox(height: 6),
-          _PillButton(
-            label: _register ? 'Зарегистрироваться через Telegram' : 'Продолжить с Telegram',
+            label: 'Продолжить с Telegram',
             icon: Image.asset('assets/icons/telegram_logo.png', height: 22),
             filled: false,
             onPressed: () => startTelegramLogin(context, register: _register),
           ),
           const SizedBox(height: 6),
           _PillButton(
-            label: _register ? 'Зарегистрироваться по номеру' : 'Войти по номеру',
+            label: _register ? 'По номеру телефона' : 'Войти по номеру',
             filled: false,
             icon: const Icon(Icons.phone_rounded, color: AppColors.deep, size: 20),
             onPressed: () => onPhone(_register),
           ),
           const SizedBox(height: 6),
           _PillButton(
-            label: _register ? 'Зарегистрироваться по почте' : 'Войти по почте',
+            label: _register ? 'По электронной почте' : 'Войти по почте',
             icon: const Icon(Icons.mail_outline_rounded, color: AppColors.deep, size: 20),
             filled: false,
             onPressed: () => onEmail(_register),

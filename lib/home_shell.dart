@@ -58,6 +58,8 @@ class _HomeShellState extends State<HomeShell> {
         lockAdminPanel();
       }
       if (state.event == AuthChangeEvent.signedIn) {
+        // После входа или регистрации открываем «Поиск», а не профиль
+        tabIndex.value = 0;
         _loadAdmin();
         if (mounted) maybeShowLanguageOnboarding(context);
         _askPush();

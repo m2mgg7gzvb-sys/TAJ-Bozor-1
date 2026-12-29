@@ -854,13 +854,20 @@ class _ChatScreenState extends State<ChatScreen> {
         style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
-  static List<String> get _quick => [
-    tr('Да, в наличии', 'Ҳа, дастрас аст'),
-    tr('Можно посмотреть сегодня?', 'Имрӯз дидан мумкин аст?'),
-    tr('Цена окончательная', 'Нарх ниҳоӣ аст'),
-    tr('Уточните, пожалуйста, детали', 'Лутфан тафсилотро равшан кунед'),
-    tr('Спасибо, свяжусь позже', 'Ташаккур, баъдтар тамос мегирам'),
-  ];
+  /// Быстрые ответы зависят от роли: продавец отвечает, покупатель спрашивает.
+  List<String> get _quick => _isSeller
+      ? [
+          tr('Да, в наличии', 'Ҳа, дастрас аст'),
+          tr('Посмотреть можно сегодня, напишите время', 'Имрӯз дидан мумкин аст, вақтро нависед'),
+          tr('Цена окончательная', 'Нарх ниҳоӣ аст'),
+          tr('Уточните, пожалуйста, детали', 'Лутфан тафсилотро равшан кунед'),
+        ]
+      : [
+          tr('Есть в наличии?', 'Дастрас ҳастед?'),
+          tr('Можно посмотреть сегодня?', 'Имрӯз дидан мумкин аст?'),
+          tr('Цена окончательная?', 'Нарх ниҳоӣ аст?'),
+          tr('Спасибо, свяжусь позже', 'Ташаккур, баъдтар тамос мегирам'),
+        ];
 
   /// Быстрый ответ: подставляет текст в поле, отправляет продавец сам.
   Widget _quickReplies() => SizedBox(
@@ -1041,33 +1048,43 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (source == null) return;
 
-    final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 85);
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (bytes.length > 10 * 1024 * 1024) {
-      if (mounted) {
-        showTajToast(SnackBar(content: Text(tr('Фото больше 10 МБ', 'Акс аз 10 МБ зиёд аст'))));
-      }
-      return;
+    // Галерея: можно выбрать несколько фото сразу; камера — одно.
+    final picker = ImagePicker();
+    final List<XFile> files;
+    if (source == ImageSource.gallery) {
+      files = await picker.pickMultiImage(maxWidth: 1600, imageQuality: 85);
+    } else {
+      final one = await picker.pickImage(source: source, maxWidth: 1600, imageQuality: 85);
+      files = one == null ? const [] : [one];
     }
+    if (files.isEmpty) return;
 
     setState(() => _sending = true);
     try {
       final db = Supabase.instance.client;
-      final path = '${widget.conversationId}/${DateTime.now().microsecondsSinceEpoch}.jpg';
-      await db.storage.from('chat-attachments').uploadBinary(
-            path,
-            bytes,
-            fileOptions: const FileOptions(contentType: 'image/jpeg'),
-          );
-      await db.from('messages').insert({
-        'conversation_id': widget.conversationId,
-        'sender_id': _me,
-        'body': '📷 Фото',
-        'attachment_url': path,
-        'attachment_kind': 'image',
-        'attachment_name': file.name,
-      });
+      for (final file in files) {
+        final bytes = await file.readAsBytes();
+        if (bytes.length > 10 * 1024 * 1024) {
+          if (mounted) {
+            showTajToast(SnackBar(content: Text(tr('Фото больше 10 МБ', 'Акс аз 10 МБ зиёд аст'))));
+          }
+          continue;
+        }
+        final path = '${widget.conversationId}/${DateTime.now().microsecondsSinceEpoch}.jpg';
+        await db.storage.from('chat-attachments').uploadBinary(
+              path,
+              bytes,
+              fileOptions: const FileOptions(contentType: 'image/jpeg'),
+            );
+        await db.from('messages').insert({
+          'conversation_id': widget.conversationId,
+          'sender_id': _me,
+          'body': '📷 Фото',
+          'attachment_url': path,
+          'attachment_kind': 'image',
+          'attachment_name': file.name,
+        });
+      }
     } catch (_) {
       if (mounted) {
         showTajToast(
@@ -1372,6 +1389,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 style: const TextStyle(fontWeight: FontWeight.w700),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                _otherId != null && _conv?['seller_id'] == _otherId
+                    ? tr('Продавец', 'Фурӯшанда')
+                    : tr('Покупатель', 'Харидор'),
+                style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w700),
               ),
               if (_statusWidget() != null) _statusWidget()!,
               // ID чата в шапке только там, где нет меню с троеточием (поддержка, чат сотрудника)
@@ -1794,7 +1817,7 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          if (_isSeller) _quickReplies(),
+          _quickReplies(),
           if (_replyTo != null) _replyBar(),
           SafeArea(
             top: false,

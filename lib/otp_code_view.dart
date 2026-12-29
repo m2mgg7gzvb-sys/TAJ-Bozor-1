@@ -336,12 +336,13 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
   Widget _box(int i, String text, int focusIndex, Color accent, bool error, bool success) {
     final char = i < text.length ? text[i] : '';
     final focused = _focus.hasFocus && i == focusIndex && text.length < widget.codeLength;
+    // Без зелёной рамки: фокус подсвечиваем нейтральным цветом.
     final borderColor = error
         ? AppColors.ruby
         : success
             ? AppColors.primary
             : focused
-                ? AppColors.primary
+                ? AppColors.ink
                 : AppColors.line;
     final fill = error
         ? AppColors.ruby.withValues(alpha: 0.08)
@@ -354,9 +355,6 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
         color: fill,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor, width: focused ? 2 : 1.4),
-        boxShadow: focused
-            ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.18), blurRadius: 12, spreadRadius: 1)]
-            : null,
       ),
       alignment: Alignment.center,
       child: char.isEmpty

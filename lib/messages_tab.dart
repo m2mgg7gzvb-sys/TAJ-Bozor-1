@@ -175,6 +175,7 @@ class _MessagesTabState extends State<MessagesTab> {
       final otherId = c['buyer_id'] == me ? c['seller_id'] : c['buyer_id'];
       c['_listing'] = c['listing_id'] == null ? null : listings[c['listing_id'] as String];
       c['_other'] = otherId == null ? null : people[otherId as String];
+      c['_otherRole'] = roleOfOther(c, otherId as String?);
     }
     if (_staff) _loadBadges();
     _loadNotesDot();
@@ -308,6 +309,10 @@ class _MessagesTabState extends State<MessagesTab> {
   }
 }
 
+/// Роль собеседника в объявлении: продавец — владелец объявления, остальные — покупатель.
+String roleOfOther(Map<String, dynamic> c, String? otherId) =>
+    (otherId != null && otherId == c['seller_id']) ? 'Продавец' : 'Покупатель';
+
 /// Имя собеседника для заголовка переписки.
 String _otherName(Map<String, dynamic> c) {
   final other = c['_other'] as Map<String, dynamic>?;
@@ -357,11 +362,29 @@ class _ChatTile extends StatelessWidget {
                       : Image.network(photo, fit: BoxFit.cover),
                 ),
               ),
-        title: Text(
-          _otherName(chat),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w700),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                _otherName(chat),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w700),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.mint,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                (chat['_otherRole'] as String?) ?? 'Покупатель',
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
+              ),
+            ),
+          ],
         ),
         subtitle: Text(
           listing == null ? 'Личная переписка' : listingTitle,

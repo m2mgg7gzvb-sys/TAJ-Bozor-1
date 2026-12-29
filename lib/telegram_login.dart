@@ -395,7 +395,18 @@ Future<void> _startMessengerLogin(
   }
   if (error == 'cancelled') return;
   if (error == null) {
-    if (linkMode) showTajToast(const SnackBar(content: Text('Telegram привязан')));
+    if (linkMode) {
+      showTajToast(const SnackBar(content: Text('Telegram привязан')));
+      return;
+    }
+    // Вход без регистрации: если аккаунт только что создан, выходим и просим зарегистрироваться
+    final user = Supabase.instance.client.auth.currentUser;
+    if (!register && user != null) {
+      await checkAuthIntent(
+        user,
+        body: 'Аккаунта с этим Telegram нет. Чтобы продолжить с Telegram, зарегистрируйтесь.',
+      );
+    }
     return;
   }
   showTajToast(SnackBar(

@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'config.dart';
 import 'otp_code_view.dart';
 import 'theme.dart';
 import 'green_button.dart';
 
-/// Тестовый аккаунт для проверки в Google Play: вход по паролю только для него.
-/// Для остальных пользователей вход остаётся по коду из письма.
+/// Тестовый аккаунт для проверки в Google Play: вход по паролю без кода из письма,
+/// потому что ревьюер не может открыть почту.
 const _reviewEmail = 'review@example.com';
 
-/// Регистрация и вход по почте.
-/// Шаг 1: почта (и имя при регистрации) → Supabase присылает 6-значный код.
-/// Шаг 2: код из письма → verifyOTP создаёт сессию.
+/// Вход и регистрация по почте.
+/// Вход: почта + пароль → пароль проверяется → код из письма → вход.
+/// Регистрация: имя + почта + пароль → код из письма → вход и пароль сохраняется.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key, this.startRegister = false});
 
@@ -25,13 +26,20 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
 
   bool _codeStep = false;
   bool _loading = false;
+  bool _showPassword = false;
   String? _error;
   bool _isRegister = false;
 
+  /// Пароль регистрации: сохраняем в аккаунт после подтверждения кода.
+  String? _pendingPassword;
+
   SupabaseClient get _db => Supabase.instance.client;
+
+  static const _minPassword = 8;
 
   @override
   void initState() {
@@ -41,25 +49,28 @@ class _AuthScreenState extends State<AuthScreen> {
 
   bool _validEmail(String v) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(v);
 
-  /// Запрашивает пароль для тестового аккаунта.
-  Future<String?> _askReviewPassword() {
-    final ctrl = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Пароль'),
-        content: TextField(controller: ctrl, obscureText: true, autofocus: true),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
-          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const Text('Войти')),
-        ],
-      ),
-    ).whenComplete(ctrl.dispose);
+  /// Проверяет пароль отдельным клиентом без сохранения сессии.
+  /// Основной клиент не входит в аккаунт до подтверждения кода.
+  Future<bool> _checkPassword(String email, String password) async {
+    final checker = SupabaseClient(
+      AppConfig.supabaseUrl,
+      AppConfig.supabaseKey,
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+    );
+    try {
+      await checker.auth.signInWithPassword(email: email, password: password);
+      return true;
+    } on AuthException {
+      return false;
+    }
   }
 
   Future<void> _sendCode() async {
     final email = _emailCtrl.text.trim();
     final name = _nameCtrl.text.trim();
+    final password = _passwordCtrl.text;
+    final isReview = !_isRegister && email.toLowerCase() == _reviewEmail;
+
     if (_isRegister && name.length < 2) {
       setState(() => _error = 'Укажите имя');
       return;
@@ -68,43 +79,41 @@ class _AuthScreenState extends State<AuthScreen> {
       setState(() => _error = 'Проверьте почту');
       return;
     }
-    if (!_isRegister && email.toLowerCase() == _reviewEmail) {
-      final password = await _askReviewPassword();
-      if (password == null || password.isEmpty) return;
-      setState(() {
-        _loading = true;
-        _error = null;
-      });
-      try {
-        await _db.auth.signInWithPassword(email: email, password: password);
-      } on AuthException {
-        setState(() => _error = 'Неверный пароль');
-      } catch (_) {
-        setState(() => _error = 'Не удалось войти. Проверьте сеть');
-      } finally {
-        if (mounted) setState(() => _loading = false);
-      }
+    if (password.isEmpty || (!isReview && password.length < _minPassword)) {
+      setState(() => _error = 'Пароль не короче $_minPassword символов');
       return;
     }
+
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      await _db.auth.signInWithOtp(
-        email: email,
-        shouldCreateUser: _isRegister,
-        data: _isRegister ? {'name': name} : null,
-      );
+      if (isReview) {
+        // Ревьюер Google Play входит сразу, без кода.
+        await _db.auth.signInWithPassword(email: email, password: password);
+        return;
+      }
+      if (_isRegister) {
+        await _db.auth.signInWithOtp(
+          email: email,
+          shouldCreateUser: true,
+          data: {'name': name},
+        );
+        _pendingPassword = password;
+      } else {
+        final ok = await _checkPassword(email, password);
+        if (!ok) {
+          setState(() => _error = 'Неверная почта или пароль');
+          return;
+        }
+        await _db.auth.signInWithOtp(email: email, shouldCreateUser: false);
+      }
       setState(() => _codeStep = true);
     } on AuthException catch (e) {
-      final notFound = e.message.toLowerCase().contains('signups not allowed') ||
-          e.message.toLowerCase().contains('signup');
-      setState(() => _error = !_isRegister && notFound
-          ? 'Аккаунта с этой почтой нет. Нажмите «Нет аккаунта? Зарегистрироваться» ниже'
-          : e.message);
+      setState(() => _error = isReview ? 'Неверный пароль' : e.message);
     } catch (_) {
-      setState(() => _error = 'Не удалось отправить код. Проверьте сеть');
+      setState(() => _error = 'Не удалось войти. Проверьте сеть');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -118,7 +127,16 @@ class _AuthScreenState extends State<AuthScreen> {
         email: _emailCtrl.text.trim(),
         token: code,
       );
-      // Успешный вход перехватит экран приветствия или RootGate через onAuthStateChange.
+      final pending = _pendingPassword;
+      if (_isRegister && pending != null) {
+        try {
+          await _db.auth.updateUser(UserAttributes(password: pending));
+        } catch (_) {
+          // Аккаунт создан; пароль можно будет задать позже.
+        }
+        _pendingPassword = null;
+      }
+      // Успешный вход перехватит RootGate через onAuthStateChange.
       return null;
     } on AuthException {
       return 'Код неверный или устарел. Попробуйте ещё раз';
@@ -147,6 +165,7 @@ class _AuthScreenState extends State<AuthScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
@@ -192,7 +211,9 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Войдите по почте, код придёт на письмо',
+                _isRegister
+                    ? 'Укажите имя, почту и пароль. Код придёт на почту'
+                    : 'Введите почту и пароль. Код придёт на почту',
                 style: theme.textTheme.bodyMedium?.copyWith(color: Colors.black54),
               ),
               const SizedBox(height: 24),
@@ -208,6 +229,23 @@ class _AuthScreenState extends State<AuthScreen> {
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
                 decoration: const InputDecoration(labelText: 'Почта'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _passwordCtrl,
+                obscureText: !_showPassword,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: 'Пароль',
+                  suffixIcon: IconButton(
+                    tooltip: _showPassword ? 'Скрыть пароль' : 'Показать пароль',
+                    icon: Icon(
+                      _showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                    ),
+                    onPressed: () => setState(() => _showPassword = !_showPassword),
+                  ),
+                ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -227,17 +265,16 @@ class _AuthScreenState extends State<AuthScreen> {
                   ],
                 ),
                 child: GreenButton(
-height: 54,
-
-                onPressed: _loading ? null : _sendCode,
-                child: _loading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Получить код на почту'),
-              ),
+                  height: 54,
+                  onPressed: _loading ? null : _sendCode,
+                  child: _loading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Дальше'),
+                ),
               ),
               const SizedBox(height: 8),
               TextButton(
