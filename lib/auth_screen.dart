@@ -195,6 +195,10 @@ class _AuthScreenState extends State<AuthScreen> {
             showTajToast(const SnackBar(content: Text('Пароль сохранён')));
             return null;
           } on AuthException catch (e) {
+            // Аккаунт с двухфакторной защитой: сервер требует подтверждение вторым фактором
+            if (e.message.contains('AAL2') || e.message.toLowerCase().contains('mfa')) {
+              return 'Для аккаунта с двухфакторной защитой пароль меняется на сайте';
+            }
             return e.message;
           } catch (_) {
             return 'Не удалось сохранить пароль. Проверьте сеть';
