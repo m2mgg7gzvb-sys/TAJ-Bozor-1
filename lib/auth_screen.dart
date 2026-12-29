@@ -386,6 +386,7 @@ class _NewPasswordDialogState extends State<_NewPasswordDialog> {
   final _ctrl = TextEditingController();
   String? _error;
   bool _saving = false;
+  bool _showPassword = false;
 
   @override
   void dispose() {
@@ -416,10 +417,19 @@ class _NewPasswordDialogState extends State<_NewPasswordDialog> {
         children: [
           TextField(
             controller: _ctrl,
-            obscureText: true,
+            obscureText: !_showPassword,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: const InputDecoration(labelText: 'Пароль'),
+            decoration: InputDecoration(
+              labelText: 'Пароль',
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Скрыть пароль' : 'Показать пароль',
+                icon: Icon(
+                  _showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                ),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
