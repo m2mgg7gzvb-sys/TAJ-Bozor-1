@@ -272,6 +272,10 @@ class _ChatScreenState extends State<ChatScreen> {
   Timer? _recActivityTimer;
   DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime? _otherSeen;
+
+  /// Присутствие собеседника в канале чата: виден ли он прямо сейчас и когда ушёл.
+  bool _peerOnline = false;
+  DateTime? _peerLeftAt;
   String? _peerAction; // 'typing' | 'recording'
   Map<String, dynamic>? _replyTo; // сообщение, на которое отвечаем
 
@@ -793,6 +797,9 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Канал чата, по которому передаём «печатает» и «записывает голос».
   void _startPeerChannel() {
     final ch = Supabase.instance.client.channel('chat-${widget.conversationId}');
+    ch.onPresenceSync((_) {
+      if (mounted) _syncPresence();
+    });
     ch.onBroadcast(
       event: 'activity',
       callback: (payload) {
@@ -809,8 +816,29 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       },
     );
-    ch.subscribe();
+    ch.subscribe((status, [error]) {
+      // Когда канал подключён, сообщаем, что мы в чате: собеседник увидит «В сети» сразу
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        ch.track({'user': _me ?? ''});
+      }
+    });
     _peerCh = ch;
+  }
+
+  /// Сверяем присутствие собеседника: ушёл — сразу «Не в сети», вернулся — «В сети».
+  void _syncPresence() {
+    final ch = _peerCh;
+    final id = _otherId;
+    if (ch == null || id == null) return;
+    final online = ch.presenceState().any(
+          (st) => st.presences.any((p) => p.payload['user'] == id),
+        );
+    if (online == _peerOnline) return;
+    setState(() {
+      if (!online && _peerOnline) _peerLeftAt = DateTime.now();
+      if (online) _peerLeftAt = null;
+      _peerOnline = online;
+    });
   }
 
   void _sendActivity(String state) {
@@ -880,8 +908,15 @@ class _ChatScreenState extends State<ChatScreen> {
           style: base.copyWith(color: AppColors.primary));
     }
     final seen = _otherSeen;
+    final leftAt = _peerLeftAt;
+    if (seen == null && !_peerOnline) return null;
+    // Ушёл только что: серое «Не в сети» две минуты, потом время захода
+    if (!_peerOnline && leftAt != null && DateTime.now().difference(leftAt) < const Duration(minutes: 2)) {
+      return Text(tr('Не в сети', 'Аз хат монда'),
+          style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
+    }
     if (seen == null) return null;
-    if (DateTime.now().difference(seen) < const Duration(minutes: 2)) {
+    if (_peerOnline || (leftAt == null && DateTime.now().difference(seen) < const Duration(minutes: 2))) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
