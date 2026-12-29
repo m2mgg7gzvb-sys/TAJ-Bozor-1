@@ -42,6 +42,9 @@ class _AuthScreenState extends State<AuthScreen> {
   /// Пароль регистрации: сохраняем в аккаунт после подтверждения кода.
   String? _pendingPassword;
 
+  /// Когда отправили код регистрации: по этому моменту отличаем новый аккаунт от старого.
+  DateTime? _registerStartedAt;
+
   SupabaseClient get _db => Supabase.instance.client;
 
   static const _minPassword = 8;
@@ -122,6 +125,7 @@ class _AuthScreenState extends State<AuthScreen> {
         return;
       }
       if (_isRegister) {
+        _registerStartedAt = DateTime.now();
         await _db.auth.signInWithOtp(
           email: email,
           shouldCreateUser: true,
@@ -160,6 +164,19 @@ class _AuthScreenState extends State<AuthScreen> {
         await Future<void>.delayed(const Duration(milliseconds: 400));
         _askNewPassword();
         return null;
+      }
+      if (_isRegister) {
+        // Почта уже была зарегистрирована: аккаунт создан раньше, чем мы отправили код.
+        // Тогда выходим и пароль не меняем.
+        final start = _registerStartedAt;
+        final created = DateTime.tryParse(_db.auth.currentUser?.createdAt ?? '');
+        if (start != null &&
+            created != null &&
+            created.toUtc().isBefore(start.toUtc().subtract(const Duration(minutes: 1)))) {
+          _pendingPassword = null;
+          await _db.auth.signOut();
+          return 'Аккаунт с этой почтой уже зарегистрирован. Войдите по почте и паролю';
+        }
       }
       final pending = _pendingPassword;
       if (_isRegister && pending != null) {

@@ -1710,13 +1710,17 @@ class _ChatScreenState extends State<ChatScreen> {
                     final senderId = m['sender_id'] as String?;
                     final prof = senderId == null ? null : _profiles[senderId];
                     final name = (prof?['name'] as String?)?.trim();
+                    // Фото без рамки пузыря: картинка стоит сама
+                    final isPhotoOnly = m['attachment_kind'] == 'image' && m['reply_to'] == null;
                     final bubbleBox = Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: isPhotoOnly ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       constraints: const BoxConstraints(maxWidth: 260),
-                      decoration: _raised(
-                        color: mine ? _mineBubble : _theirBubble,
-                        radius: 18,
-                      ),
+                      decoration: isPhotoOnly
+                          ? null
+                          : _raised(
+                              color: mine ? _mineBubble : _theirBubble,
+                              radius: 18,
+                            ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
