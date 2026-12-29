@@ -66,32 +66,33 @@ class _ChatImageState extends State<ChatImage> {
 
   @override
   Widget build(BuildContext context) {
-    // Фиксированный размер: заглушка и готовое фото занимают одно место, пузырь не прыгает.
+    // Фото показываются в натуральных пропорциях, почти во всю ширину пузыря (как в Telegram).
+    // Заглушка занимает то же место, пока картинка грузится.
+    // Совпадает с максимальной шириной пузыря в чате (260)
+    final maxW = (MediaQuery.sizeOf(context).width * 0.7).clamp(180.0, 260.0);
+    const maxH = 380.0;
     final placeholder = Container(
-      width: 220,
-      height: 160,
+      width: maxW,
+      height: maxW * 0.75,
       color: AppColors.muted.withValues(alpha: 0.12),
     );
-    if (_failed) {
-      return SizedBox(
-        width: 220,
-        height: 160,
-        child: Center(child: Text('Не удалось загрузить фото', style: TextStyle(color: AppColors.muted))),
-      );
-    }
+    final failed = SizedBox(
+      width: maxW,
+      height: maxW * 0.75,
+      child: Center(child: Text('Не удалось загрузить фото', style: TextStyle(color: AppColors.muted))),
+    );
+    if (_failed) return failed;
     if (_url == null) return placeholder;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        _url!,
-        width: 220,
-        height: 160,
-        fit: BoxFit.cover,
-        loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
-        errorBuilder: (_, __, ___) => SizedBox(
-          width: 220,
-          height: 160,
-          child: Center(child: Text('Не удалось загрузить фото', style: TextStyle(color: AppColors.muted))),
+      borderRadius: BorderRadius.circular(14),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxW, maxHeight: maxH),
+        child: Image.network(
+          _url!,
+          width: maxW,
+          fit: BoxFit.contain,
+          loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
+          errorBuilder: (_, __, ___) => failed,
         ),
       ),
     );
