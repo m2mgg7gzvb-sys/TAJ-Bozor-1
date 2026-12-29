@@ -915,7 +915,7 @@ class _ChatScreenState extends State<ChatScreen> {
       return Text(tr('Не в сети', 'Аз хат монда'),
           style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
     }
-    if (_peerOnline || (leftAt == null && DateTime.now().difference(seen) < const Duration(minutes: 2))) {
+    if (_peerOnline || (leftAt == null && seen != null && DateTime.now().difference(seen) < const Duration(minutes: 2))) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
