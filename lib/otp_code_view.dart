@@ -313,7 +313,13 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
             ],
           ),
         ),
-        Positioned.fill(
+        // Скрытое поле ввода — маленькое, в углу: система не рисует рамку вокруг всей строки кода.
+        // Касание по ячейкам всё равно открывает клавиатуру (см. GestureDetector выше).
+        Positioned(
+          left: 0,
+          top: 0,
+          width: 1,
+          height: 1,
           child: Opacity(
             opacity: 0,
             child: TextField(
