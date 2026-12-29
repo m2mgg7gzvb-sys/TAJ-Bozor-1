@@ -915,7 +915,6 @@ class _ChatScreenState extends State<ChatScreen> {
       return Text(tr('Не в сети', 'Аз хат монда'),
           style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
     }
-    if (seen == null) return null;
     if (_peerOnline || (leftAt == null && DateTime.now().difference(seen) < const Duration(minutes: 2))) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -930,6 +929,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       );
     }
+    if (seen == null) return null;
     // Если время не помещается в шапку, строка едет по своей дорожке (как в примере)
     return _MarqueeText(
         text: _lastSeenText(seen),
