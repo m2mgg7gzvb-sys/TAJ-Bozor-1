@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'ig_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import 'lang_store.dart';
@@ -253,6 +254,11 @@ class _ChatScreenState extends State<ChatScreen> {
   final _ctrl = TextEditingController();
   bool _sending = false;
 
+  /// Фото, которое сейчас отправляется: миниатюра и номер (показываем внизу списка).
+  Uint8List? _uploadPreview;
+  int _uploadTotal = 0;
+  int _uploadIndex = 0;
+
   Stream<List<Map<String, dynamic>>>? _stream;
   // Переподключение realtime-потока после сбоя сети, без показа ошибки при первом сбое
   int _streamRetries = 0;
@@ -266,7 +272,12 @@ class _ChatScreenState extends State<ChatScreen> {
   Timer? _recActivityTimer;
   DateTime _lastTypingSent = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime? _otherSeen;
+
+  /// Присутствие собеседника в канале чата: виден ли он прямо сейчас и когда ушёл.
+  bool _peerOnline = false;
+  DateTime? _peerLeftAt;
   String? _peerAction; // 'typing' | 'recording'
+  Map<String, dynamic>? _replyTo; // сообщение, на которое отвечаем
 
   void _startStream() {
     _stream = Supabase.instance.client
@@ -579,6 +590,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     setBrowserThemeColor(darkMode.value ? '#0C1513' : '#E7EEEB');
     markChatRead(widget.conversationId);
+    openConversationId = widget.conversationId;
     if (widget.initialText != null) _ctrl.text = widget.initialText!;
     if (!widget.joinMode) _startStream();
     _loadStaff();
@@ -591,6 +603,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    if (openConversationId == widget.conversationId) openConversationId = null;
     setBrowserThemeColor(darkMode.value ? '#0C1513' : '#F4F7F6');
     // Вышли из переписки, а отзыв ещё не оставлен: напоминаем баннером сверху
     if (_showReview) {
@@ -632,6 +645,9 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   bool get _isSeller => _conv?['seller_id'] == _me;
+
+  /// Роль и быстрые ответы только в переписке по объявлению (не в поддержке и не в личных чатах).
+  bool get _showRole => _listing != null && _conv?['kind'] != 'support';
 
   /// Собеседник в этом чате (для поддержки статуса нет).
   /// Пузырёк с тремя точками для пустого чата.
@@ -781,6 +797,9 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Канал чата, по которому передаём «печатает» и «записывает голос».
   void _startPeerChannel() {
     final ch = Supabase.instance.client.channel('chat-${widget.conversationId}');
+    ch.onPresenceSync((_) {
+      if (mounted) _syncPresence();
+    });
     ch.onBroadcast(
       event: 'activity',
       callback: (payload) {
@@ -797,8 +816,29 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       },
     );
-    ch.subscribe();
+    ch.subscribe((status, [error]) {
+      // Когда канал подключён, сообщаем, что мы в чате: собеседник увидит «В сети» сразу
+      if (status == RealtimeSubscribeStatus.subscribed) {
+        ch.track({'user': _me ?? ''});
+      }
+    });
     _peerCh = ch;
+  }
+
+  /// Сверяем присутствие собеседника: ушёл — сразу «Не в сети», вернулся — «В сети».
+  void _syncPresence() {
+    final ch = _peerCh;
+    final id = _otherId;
+    if (ch == null || id == null) return;
+    final online = ch.presenceState().any(
+          (st) => st.presences.any((p) => p.payload['user'] == id),
+        );
+    if (online == _peerOnline) return;
+    setState(() {
+      if (!online && _peerOnline) _peerLeftAt = DateTime.now();
+      if (online) _peerLeftAt = null;
+      _peerOnline = online;
+    });
   }
 
   void _sendActivity(String state) {
@@ -818,20 +858,74 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   /// Строка под именем собеседника: онлайн, печатает, записывает голос или время захода.
+  /// Полоса отправки фото: миниатюра, номер и спиннер.
+  Widget _uploadBar() {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(8),
+        constraints: const BoxConstraints(maxWidth: 260),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_uploadPreview != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(_uploadPreview!, width: 44, height: 44, fit: BoxFit.cover),
+              ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                tr('Отправка фото $_uploadIndex из $_uploadTotal…', 'Фиристодани акс $_uploadIndex аз $_uploadTotal…'),
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Ширина имени и статуса в шапке: минус аватар и реально показанные иконки справа
+  double _titleMaxWidth(BuildContext context) {
+    final icons = (_peerContacts?.whatsappUri != null ? 1 : 0) +
+        (_peerContacts?.telegramUri != null ? 1 : 0) +
+        ((_conv != null && _conv!['kind'] != 'support') ? 1 : 0) +
+        (_hasChatMenu ? 1 : 0);
+    final leading = _otherId == null ? 56.0 : 92.0;
+    return (MediaQuery.sizeOf(context).width - leading - icons * 44 - 12).clamp(120.0, 1000.0);
+  }
+
   Widget? _statusWidget() {
     if (_otherId == null) return null;
     const base = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
     if (_peerAction == 'typing') {
-      return Text('• • • ${tr('печатает', 'навишта истодааст')}',
-          style: base.copyWith(color: AppColors.primary));
+      return _TypingStatus(label: tr('печатает', 'навишта истодааст'));
     }
     if (_peerAction == 'recording') {
       return Text(tr('записывает голос', 'паёми овозӣ сабт мекунад'),
           style: base.copyWith(color: AppColors.primary));
     }
     final seen = _otherSeen;
-    if (seen == null) return null;
-    if (DateTime.now().difference(seen) < const Duration(minutes: 2)) {
+    final leftAt = _peerLeftAt;
+    if (seen == null && !_peerOnline) return null;
+    // Ушёл только что: серое «Не в сети» две минуты, потом время захода
+    if (!_peerOnline && leftAt != null && DateTime.now().difference(leftAt) < const Duration(minutes: 2)) {
+      return Text(tr('Не в сети', 'Аз хат монда'),
+          style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
+    }
+    if (_peerOnline || (leftAt == null && seen != null && DateTime.now().difference(seen) < const Duration(minutes: 2))) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -845,19 +939,27 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       );
     }
-    return Text(_lastSeenText(seen),
-        maxLines: 2,
-        overflow: TextOverflow.visible,
+    if (seen == null) return null;
+    // Если время не помещается в шапку, строка едет по своей дорожке (как в примере)
+    return _MarqueeText(
+        text: _lastSeenText(seen),
         style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
-  static List<String> get _quick => [
-    tr('Да, в наличии', 'Ҳа, дастрас аст'),
-    tr('Можно посмотреть сегодня?', 'Имрӯз дидан мумкин аст?'),
-    tr('Цена окончательная', 'Нарх ниҳоӣ аст'),
-    tr('Уточните, пожалуйста, детали', 'Лутфан тафсилотро равшан кунед'),
-    tr('Спасибо, свяжусь позже', 'Ташаккур, баъдтар тамос мегирам'),
-  ];
+  /// Быстрые ответы зависят от роли: продавец отвечает, покупатель спрашивает.
+  List<String> get _quick => _isSeller
+      ? [
+          tr('Да, в наличии', 'Ҳа, дастрас аст'),
+          tr('Посмотреть можно сегодня, напишите время', 'Имрӯз дидан мумкин аст, вақтро нависед'),
+          tr('Цена окончательная', 'Нарх ниҳоӣ аст'),
+          tr('Уточните, пожалуйста, детали', 'Лутфан тафсилотро равшан кунед'),
+        ]
+      : [
+          tr('Есть в наличии?', 'Дастрас ҳастед?'),
+          tr('Можно посмотреть сегодня?', 'Имрӯз дидан мумкин аст?'),
+          tr('Цена окончательная?', 'Нарх ниҳоӣ аст?'),
+          tr('Спасибо, свяжусь позже', 'Ташаккур, баъдтар тамос мегирам'),
+        ];
 
   /// Быстрый ответ: подставляет текст в поле, отправляет продавец сам.
   Widget _quickReplies() => SizedBox(
@@ -896,6 +998,86 @@ class _ChatScreenState extends State<ChatScreen> {
     ));
   }
 
+  /// Короткий текст сообщения для цитаты и полосы ответа.
+  String _snippetOf(Map<String, dynamic> m) {
+    switch (m['attachment_kind']) {
+      case 'image':
+        return tr('Фото', 'Акс');
+      case 'audio':
+        return tr('Голосовое сообщение', 'Паёми овозӣ');
+      case 'file':
+        return (m['attachment_name'] ?? tr('Файл', 'Файл')).toString();
+      case 'call':
+        return tr('Звонок', 'Занг');
+    }
+    return (m['body'] as String?) ?? '';
+  }
+
+  /// Цитата над сообщением, которое является ответом.
+  Widget _replyQuote(String id, List<Map<String, dynamic>> items, bool mine) {
+    Map<String, dynamic>? src;
+    for (final x in items) {
+      if (x['id'] == id) {
+        src = x;
+        break;
+      }
+    }
+    final text = src == null ? tr('Сообщение', 'Паём') : _snippetOf(src);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
+      ),
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 13, color: AppColors.muted),
+      ),
+    );
+  }
+
+  /// Полоса «Ответ» над полем ввода с кнопкой отмены.
+  Widget _replyBar() {
+    final r = _replyTo!;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(tr('Ответ', 'Ҷавоб'),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                Text(
+                  _snippetOf(r),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded, size: 20),
+            onPressed: () => setState(() => _replyTo = null),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _sending) return;
@@ -912,8 +1094,10 @@ class _ChatScreenState extends State<ChatScreen> {
         'conversation_id': widget.conversationId,
         'sender_id': _me,
         'body': text,
+        'reply_to': _replyTo?['id'],
       });
       _ctrl.clear();
+      if (mounted) setState(() => _replyTo = null);
     } catch (e) {
       if (mounted) {
         final limited = '$e'.contains('rate_limited');
@@ -956,33 +1140,53 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     if (source == null) return;
 
-    final file = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 85);
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (bytes.length > 10 * 1024 * 1024) {
-      if (mounted) {
-        showTajToast(SnackBar(content: Text(tr('Фото больше 10 МБ', 'Акс аз 10 МБ зиёд аст'))));
-      }
-      return;
+    // Галерея: можно выбрать несколько фото сразу; камера — одно.
+    final picker = ImagePicker();
+    final List<XFile> files;
+    if (source == ImageSource.gallery) {
+      files = await picker.pickMultiImage(maxWidth: 1600, imageQuality: 85);
+    } else {
+      final one = await picker.pickImage(source: source, maxWidth: 1600, imageQuality: 85);
+      files = one == null ? const [] : [one];
     }
+    if (files.isEmpty) return;
 
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _uploadTotal = files.length;
+      _uploadIndex = 0;
+    });
     try {
       final db = Supabase.instance.client;
-      final path = '${widget.conversationId}/${DateTime.now().microsecondsSinceEpoch}.jpg';
-      await db.storage.from('chat-attachments').uploadBinary(
-            path,
-            bytes,
-            fileOptions: const FileOptions(contentType: 'image/jpeg'),
-          );
-      await db.from('messages').insert({
-        'conversation_id': widget.conversationId,
-        'sender_id': _me,
-        'body': '📷 Фото',
-        'attachment_url': path,
-        'attachment_kind': 'image',
-        'attachment_name': file.name,
-      });
+      for (final file in files) {
+        final bytes = await file.readAsBytes();
+        if (mounted) {
+          setState(() {
+            _uploadPreview = bytes;
+            _uploadIndex += 1;
+          });
+        }
+        if (bytes.length > 10 * 1024 * 1024) {
+          if (mounted) {
+            showTajToast(SnackBar(content: Text(tr('Фото больше 10 МБ', 'Акс аз 10 МБ зиёд аст'))));
+          }
+          continue;
+        }
+        final path = '${widget.conversationId}/${DateTime.now().microsecondsSinceEpoch}.jpg';
+        await db.storage.from('chat-attachments').uploadBinary(
+              path,
+              bytes,
+              fileOptions: const FileOptions(contentType: 'image/jpeg'),
+            );
+        await db.from('messages').insert({
+          'conversation_id': widget.conversationId,
+          'sender_id': _me,
+          'body': '📷 Фото',
+          'attachment_url': path,
+          'attachment_kind': 'image',
+          'attachment_name': file.name,
+        });
+      }
     } catch (_) {
       if (mounted) {
         showTajToast(
@@ -990,7 +1194,12 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _uploadPreview = null;
+        });
+      }
     }
   }
 
@@ -1026,7 +1235,9 @@ class _ChatScreenState extends State<ChatScreen> {
       'attachment_url': path,
       'attachment_kind': kind,
       'attachment_name': name,
+      'reply_to': _replyTo?['id'],
     });
+    if (mounted) setState(() => _replyTo = null);
   }
 
   /// Выбор файла с телефона или компьютера (до 20 МБ).
@@ -1075,32 +1286,74 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  /// Нажал — начинается запись, нажал ещё раз — запись уходит в чат.
-  Future<void> _toggleRecord() async {
-    if (_sending) return;
-    if (!_recording) {
-      if (!await _recorder.hasPermission()) {
-        _snack(tr('Разрешите доступ к микрофону', 'Дастрасӣ ба микрофонро иҷозат диҳед'));
-        return;
-      }
-      await _recorder.start(const RecordConfig(encoder: AudioEncoder.opus), path: 'voice');
-      _recElapsed = Duration.zero;
-      _recTimer?.cancel();
-      _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() => _recElapsed += const Duration(seconds: 1));
-      });
-      setState(() => _recording = true);
-      _sendActivity('recording');
-      _recActivityTimer?.cancel();
-      _recActivityTimer = Timer.periodic(const Duration(seconds: 2), (_) => _sendActivity('recording'));
+  bool _holdActive = false; // палец ещё на кнопке микрофона
+  bool _holdCancelled = false; // палец ушёл влево: запись отменяется
+
+  /// Удержание микрофона: запись идёт, пока палец на кнопке.
+  Future<void> _onHoldStart() async {
+    _holdActive = true;
+    _holdCancelled = false;
+    await _startRecording();
+  }
+
+  /// Палец отпущен: запись уходит в чат, если её не отменили сдвигом влево.
+  void _onHoldEnd() {
+    final cancelled = _holdCancelled;
+    _holdActive = false;
+    if (!cancelled && _recording) _finishRecording(send: true);
+  }
+
+  /// Сдвиг пальца влево при удержании: больше 90 px — отмена записи.
+  void _onHoldMove(double dx) {
+    if (_holdCancelled || dx > -90) return;
+    _holdCancelled = true;
+    if (_recording) _finishRecording(send: false);
+  }
+
+  Future<void> _startRecording() async {
+    if (_sending || _recording) return;
+    if (!await _recorder.hasPermission()) {
+      _snack(tr('Разрешите доступ к микрофону', 'Дастрасӣ ба микрофонро иҷозат диҳед'));
       return;
     }
+    try {
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+    } catch (_) {
+      _snack(tr('Не удалось начать запись', 'Сабти овоз оғоз нашуд'));
+      return;
+    }
+    _recElapsed = Duration.zero;
+    _recTimer?.cancel();
+    _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _recElapsed += const Duration(seconds: 1));
+    });
+    setState(() => _recording = true);
+    _sendActivity('recording');
+    _recActivityTimer?.cancel();
+    _recActivityTimer = Timer.periodic(const Duration(seconds: 2), (_) => _sendActivity('recording'));
+    // Палец успели отпустить, пока шёл запуск записи
+    if (!_holdActive) await _finishRecording(send: !_holdCancelled);
+  }
+
+  /// Останавливает запись. send=false — запись просто удаляется.
+  Future<void> _finishRecording({required bool send}) async {
+    if (!_recording) return;
     _recTimer?.cancel();
     _recActivityTimer?.cancel();
     _sendActivity('idle');
-    final recordedUrl = await _recorder.stop();
-    setState(() => _recording = false);
-    if (recordedUrl == null) return;
+    String? recordedUrl;
+    try {
+      recordedUrl = await _recorder.stop();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _recElapsed = Duration.zero;
+      });
+    }
+    if (!send || recordedUrl == null) return;
     setState(() => _sending = true);
     try {
       final bytes = await XFile(recordedUrl).readAsBytes();
@@ -1237,7 +1490,9 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        leadingWidth: _otherId == null ? null : 104,
+        leadingWidth: _otherId == null ? null : 92,
+        // Имя и время ближе к аватарке
+        titleSpacing: 4,
         leading: _otherId == null
             ? null
             : Row(
@@ -1258,7 +1513,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ],
               ),
-        title: GestureDetector(
+        title: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: _titleMaxWidth(context)),
+          child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Нажатие на имя открывает профиль собеседника.
           onTap: _otherId == null ? null : () => _openProfile(_otherId!),
@@ -1272,6 +1529,15 @@ class _ChatScreenState extends State<ChatScreen> {
                     ? _profiles[_otherId!]!['name'] as String
                     : widget.title,
                 style: const TextStyle(fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (_showRole)
+                Text(
+                _otherId != null && _conv?['seller_id'] == _otherId
+                    ? tr('Продавец', 'Фурӯшанда')
+                    : tr('Покупатель', 'Харидор'),
+                style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w700),
               ),
               if (_statusWidget() != null) _statusWidget()!,
               // ID чата в шапке только там, где нет меню с троеточием (поддержка, чат сотрудника)
@@ -1280,6 +1546,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
             ],
           ),
+        ),
         ),
         // Полоса объявления под шапкой: название и цена. Нажатие открывает объявление.
         bottom: _listing == null
@@ -1347,12 +1614,16 @@ class _ChatScreenState extends State<ChatScreen> {
           if (_peerContacts?.whatsappUri != null)
             IconButton(
               tooltip: tr('Написать в WhatsApp', 'Навиштан дар WhatsApp'),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               icon: Image.asset('assets/icons/whatsapp_logo.png', width: 26, height: 26),
               onPressed: () => _openMessenger(_peerContacts!.whatsappUri, 'WhatsApp'),
             ),
           if (_peerContacts?.telegramUri != null)
             IconButton(
               tooltip: tr('Написать в Telegram', 'Навиштан дар Telegram'),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               icon: Image.asset('assets/icons/telegram_logo.png', width: 26, height: 26),
               onPressed: () => _openMessenger(
                 _peerContacts!.telegramUri,
@@ -1575,24 +1846,32 @@ class _ChatScreenState extends State<ChatScreen> {
                 return ListView.builder(
                   reverse: true,
                   padding: const EdgeInsets.all(12),
-                  itemCount: items.length,
-                  itemBuilder: (_, i) {
+                  itemCount: items.length + (_uploadPreview != null ? 1 : 0),
+                  itemBuilder: (_, raw) {
+                    // Внизу списка (первый элемент reverse-списка) — полоса загрузки фото
+                    final i = _uploadPreview != null ? raw - 1 : raw;
+                    if (i < 0) return _uploadBar();
                     final m = items[items.length - 1 - i];
                     final mine = m['sender_id'] == _me;
                     final senderId = m['sender_id'] as String?;
                     final prof = senderId == null ? null : _profiles[senderId];
                     final name = (prof?['name'] as String?)?.trim();
-                    final bubble = Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    // Фото без рамки пузыря: картинка стоит сама
+                    final isPhotoOnly = m['attachment_kind'] == 'image' && m['reply_to'] == null;
+                    final bubbleBox = Container(
+                      padding: isPhotoOnly ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       constraints: const BoxConstraints(maxWidth: 260),
-                      decoration: _raised(
-                        color: mine ? _mineBubble : _theirBubble,
-                        radius: 18,
-                      ),
+                      decoration: isPhotoOnly
+                          ? null
+                          : _raised(
+                              color: mine ? _mineBubble : _theirBubble,
+                              radius: 18,
+                            ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (m['reply_to'] != null) _replyQuote(m['reply_to'] as String, items, mine),
                           if (m['attachment_kind'] == 'image' && m['attachment_url'] != null)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
@@ -1615,6 +1894,11 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                         ],
                       ),
+                    );
+                    final bubble = _SwipeReply(
+                      // Свайп сообщения вправо — ответить на него
+                      onReply: () => setState(() => _replyTo = m),
+                      child: bubbleBox,
                     );
                     final day = _tajikDay(m['created_at'] as String?);
                     final prevDay = items.length - 1 - i > 0
@@ -1683,7 +1967,8 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          if (_isSeller) _quickReplies(),
+          if (_showRole) _quickReplies(),
+          if (_replyTo != null) _replyBar(),
           SafeArea(
             top: false,
             child: Padding(
@@ -1709,21 +1994,31 @@ class _ChatScreenState extends State<ChatScreen> {
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _ctrl,
                     builder: (_, value, __) {
+                      final hasText = value.text.trim().isNotEmpty;
+                      Widget button;
                       if (_recording) {
-                        return _PulseSendButton(onPressed: _sending ? null : _toggleRecord);
-                      }
-                      if (value.text.trim().isNotEmpty) {
-                        return IconButton.filled(
+                        button = _PulseSendButton(onPressed: _sending ? null : () => _finishRecording(send: true));
+                      } else if (hasText) {
+                        button = IconButton.filled(
                           onPressed: _sending ? null : _send,
                           icon: const Icon(Icons.send_rounded),
                         );
+                      } else {
+                        // Микрофон: тап ничего не делает, запись идёт только при удержании
+                        button = IgnorePointer(
+                          child: IconButton.filled(
+                            onPressed: () {},
+                            icon: const Icon(Icons.mic_rounded),
+                          ),
+                        );
                       }
-                      return IconButton.filled(
-                        style: _recording
-                            ? IconButton.styleFrom(backgroundColor: Colors.red)
-                            : null,
-                        onPressed: _sending ? null : _toggleRecord,
-                        icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
+                      // Жесты держим на одном месте, чтобы удержание не сбрасывалось при смене кнопки
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPressStart: (hasText || _sending || _recording) ? null : (_) => _onHoldStart(),
+                        onLongPressMoveUpdate: (d) => _onHoldMove(d.offsetFromOrigin.dx),
+                        onLongPressEnd: (_) => _onHoldEnd(),
+                        child: button,
                       );
                     },
                   ),
@@ -2083,4 +2378,187 @@ String _callDuration(int secs) {
   final m = (secs % 3600) ~/ 60;
   final s = secs % 60;
   return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
+}
+
+/// «печатает» с тремя точками, которые по очереди подпрыгивают (как в Instagram).
+class _TypingStatus extends StatefulWidget {
+  const _TypingStatus({required this.label});
+
+  final String label;
+
+  @override
+  State<_TypingStatus> createState() => _TypingStatusState();
+}
+
+class _TypingStatusState extends State<_TypingStatus> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = AppColors.muted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(widget.label,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: color)),
+        const SizedBox(width: 4),
+        AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(3, (i) {
+              // Каждая точка сдвинута по фазе, поэтому они подпрыгивают по очереди.
+              final phase = (_c.value - i * 0.18) % 1.0;
+              final lift = phase < 0.3 ? -3.0 * (1 - (phase / 0.3 - 0.5).abs() * 2) : 0.0;
+              return Transform.translate(
+                offset: Offset(0, lift),
+                child: Container(
+                  width: 4,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(horizontal: 1.2),
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+              );
+            }),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Строка, которая не помещается по ширине: стоит секунду, потом едет по кругу в своей дорожке.
+class _MarqueeText extends StatefulWidget {
+  const _MarqueeText({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  State<_MarqueeText> createState() => _MarqueeTextState();
+}
+
+class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderStateMixin {
+  static const _gap = 40.0;
+
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(seconds: 7));
+  Timer? _delay;
+  bool _scrolling = false;
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _setScrolling(bool on) {
+    if (on == _scrolling) return;
+    _scrolling = on;
+    _delay?.cancel();
+    _c.stop();
+    _c.value = 0;
+    if (on) {
+      _delay = Timer(const Duration(seconds: 1), () {
+        if (mounted && _scrolling) _c.repeat();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, cons) {
+      final tp = TextPainter(
+        text: TextSpan(text: widget.text, style: widget.style),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final textW = tp.width;
+      final overflow = textW > cons.maxWidth;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _setScrolling(overflow);
+      });
+      if (!overflow) {
+        return Text(widget.text, style: widget.style, maxLines: 1);
+      }
+      final shift = textW + _gap;
+      return ClipRect(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => Transform.translate(
+            offset: Offset(-_c.value * shift, 0),
+            child: OverflowBox(
+              maxWidth: double.infinity,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(widget.text, style: widget.style, maxLines: 1, softWrap: false),
+                  const SizedBox(width: _gap),
+                  Text(widget.text, style: widget.style, maxLines: 1, softWrap: false),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+/// Свайп сообщения вправо: при сдвиге больше 60 px открывает ответ на сообщение.
+class _SwipeReply extends StatefulWidget {
+  const _SwipeReply({required this.child, required this.onReply});
+
+  final Widget child;
+  final VoidCallback onReply;
+
+  @override
+  State<_SwipeReply> createState() => _SwipeReplyState();
+}
+
+class _SwipeReplyState extends State<_SwipeReply> {
+  static const _maxShift = 80.0;
+  static const _trigger = 60.0;
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (_dx / _trigger).clamp(0.0, 1.0);
+    return Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        // Значок ответа появляется по мере сдвига
+        Opacity(
+          opacity: progress,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Icon(Icons.reply_rounded, color: AppColors.primary, size: 22),
+          ),
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragUpdate: (d) {
+            setState(() => _dx = (_dx + d.delta.dx).clamp(0.0, _maxShift));
+          },
+          onHorizontalDragEnd: (_) {
+            if (_dx >= _trigger) widget.onReply();
+            setState(() => _dx = 0);
+          },
+          onHorizontalDragCancel: () => setState(() => _dx = 0),
+          child: Transform.translate(offset: Offset(_dx, 0), child: widget.child),
+        ),
+      ],
+    );
+  }
 }

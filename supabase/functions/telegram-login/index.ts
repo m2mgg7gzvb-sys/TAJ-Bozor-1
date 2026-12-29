@@ -158,6 +158,10 @@ Deno.serve(async (req) => {
     }
 
     const email = `tg${row.telegram_id}@telegram.tajbozor.local`;
+    // Вход без регистрации: аккаунта Telegram нет, новый не создаём
+    if (body.register !== true && !(await findIdByEmail(email))) {
+      return json({ error: 'no_account' }, 403);
+    }
     let link = await db.auth.admin.generateLink({ type: 'magiclink', email });
     if (link.error || !link.data?.properties?.hashed_token) {
       const created = await db.auth.admin.createUser({

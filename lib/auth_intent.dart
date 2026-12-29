@@ -17,7 +17,7 @@ Future<void> rememberAuthIntent({required bool register}) async {
 
 /// После входа через Apple или Google: если человек хотел войти, а аккаунта раньше не было,
 /// выходим из созданного аккаунта и просим зарегистрироваться.
-Future<void> checkAuthIntent(User user) async {
+Future<void> checkAuthIntent(User user, {String? body}) async {
   String? intent;
   try {
     final prefs = await SharedPreferences.getInstance();
@@ -34,6 +34,6 @@ Future<void> checkAuthIntent(User user) async {
   await Supabase.instance.client.auth.signOut();
   showTopBanner(
     'Аккаунт не найден',
-    'Зарегистрируйтесь через Apple, Google или почту, чтобы войти.',
+    body ?? 'Зарегистрируйтесь через Apple, Google или почту, чтобы войти.',
   );
 }

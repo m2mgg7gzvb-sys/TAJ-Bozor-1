@@ -402,7 +402,10 @@ class _HomeTabState extends State<HomeTab> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: SizedBox(
                       width: double.infinity,
-                      child: Row(
+                      // Уменьшаем текст и значок, если на узком экране не влезают (значок TOP не обрезается)
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                         Text(
@@ -418,6 +421,7 @@ class _HomeTabState extends State<HomeTab> {
                         const SizedBox(width: 4),
                         _TopBadge(onTap: _openTopSheet),
                       ],
+                    ),
                     ),
                     ),
                   ),
@@ -566,7 +570,7 @@ class _SearchFieldState extends State<_SearchField> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           child: Row(
             children: [
-              const Icon(Icons.search_rounded, size: 26, color: AppColors.primary),
+              const Icon(Icons.search_rounded, size: 26, color: Colors.black),
               const SizedBox(width: 10),
               Expanded(
                 child: AnimatedSwitcher(

@@ -74,15 +74,24 @@ Future<String?> _waitForLogin(
   DateTime started,
   bool Function() cancelled, {
   bool link = false,
+  bool register = true,
 }) async {
   final client = Supabase.instance.client;
   final deadline = started.add(_pendingTtl);
+  var first = true;
   while (!cancelled() && DateTime.now().isBefore(deadline)) {
-    final fast = DateTime.now().difference(started) < const Duration(seconds: 30);
-    await Future<void>.delayed(Duration(milliseconds: fast ? 1000 : 2000));
+    // Первая проверка сразу, после возврата из Telegram; потом чаще в первую минуту
+    if (!first) {
+      final fast = DateTime.now().difference(started) < const Duration(minutes: 1);
+      await Future<void>.delayed(Duration(milliseconds: fast ? 700 : 1500));
+    }
+    first = false;
     if (cancelled()) return 'cancelled';
     try {
-      final res = await client.functions.invoke(fn, body: {'action': 'check', 'nonce': nonce});
+      final res = await client.functions.invoke(
+        fn,
+        body: {'action': 'check', 'nonce': nonce, if (!link) 'register': register},
+      );
       final data = res.data as Map<String, dynamic>?;
       if (link && data?['linked'] == true) return null;
       final candidates = data?['candidates'] as List?;
@@ -98,6 +107,9 @@ Future<String?> _waitForLogin(
       }
     } on FunctionException catch (e) {
       if (e.status == 410) return 'expired';
+      if (e.status == 403 && e.details is Map && (e.details as Map)['error'] == 'no_account') {
+        return 'no_account';
+      }
       if (e.status == 409 && link) return 'taken';
       final tooLong = DateTime.now().difference(started) > const Duration(minutes: 1);
       if (e.status == 404 && tooLong) return 'expired';
@@ -370,7 +382,7 @@ Future<void> _startMessengerLogin(
     ),
   ).then((_) => dialogOpen = false);
 
-  final error = await _waitForLogin(fn, nonce, started, () => cancelled, link: linkMode);
+  final error = await _waitForLogin(fn, nonce, started, () => cancelled, link: linkMode, register: register);
   await _clearPending(key);
 
   if (dialogOpen && context.mounted) {
@@ -395,12 +407,24 @@ Future<void> _startMessengerLogin(
   }
   if (error == 'cancelled') return;
   if (error == null) {
-    if (linkMode) showTajToast(const SnackBar(content: Text('Telegram привязан')));
+    if (linkMode) {
+      showTajToast(const SnackBar(content: Text('Telegram привязан')));
+      return;
+    }
+    // Вход без регистрации: если аккаунт только что создан, выходим и просим зарегистрироваться
+    final user = Supabase.instance.client.auth.currentUser;
+    if (!register && user != null) {
+      await checkAuthIntent(
+        user,
+        body: 'Аккаунта с этим Telegram нет. Чтобы продолжить с Telegram, зарегистрируйтесь.',
+      );
+    }
     return;
   }
   showTajToast(SnackBar(
     content: Text(switch (error) {
       'expired' => 'Ссылка устарела. Начните заново',
+      'no_account' => 'Аккаунта с этим Telegram нет. Чтобы продолжить с Telegram, зарегистрируйтесь',
       'taken' => 'Этот Telegram уже привязан к другому аккаунту',
       _ => 'Вход не подтверждён',
     }),

@@ -275,8 +275,22 @@ height: 50,
       valueListenable: SavedSearchesStore.items,
       builder: (context, searches, child) {
         if (searches.isEmpty) {
-          return const Center(
-            child: Text('Звёздочкой в поиске можно сохранить запрос или фильтр'),
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.star_outline_rounded, size: 56, color: AppColors.primary.withValues(alpha: 0.6)),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Звёздочкой в поиске можно сохранить запрос или фильтр',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted, fontSize: 15, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
           );
         }
         return softTopFade(ListView.separated(

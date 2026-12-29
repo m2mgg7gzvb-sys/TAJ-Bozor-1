@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'taj_toast.dart';
 import 'dart:typed_data';
@@ -296,7 +297,7 @@ class _ProfilePageState extends State<_ProfilePage> {
                         title: tr('Редактировать профиль', 'Тағйири профил'),
                         onTap: () => _edit(d),
                       ),
-                    if (!isGuest)
+                    if (!isGuest && kIsWeb)
                       _MenuTile(
                         icon: Icons.notifications_active_outlined,
                         title: tr('Включить уведомления на телефон', 'Огоҳиҳо ба телефон'),
@@ -307,6 +308,7 @@ class _ProfilePageState extends State<_ProfilePage> {
                           ));
                         },
                       ),
+                    if (!isGuest && !kIsWeb) const _PushSwitchTile(),
                     if (!isGuest)
                       _MenuTile(
                         icon: Icons.login_rounded,
@@ -1212,5 +1214,52 @@ Future<void> _confirmSignOut(BuildContext context) async {
   );
   if (ok == true) {
     await Supabase.instance.client.auth.signOut();
+  }
+}
+
+/// Переключатель уведомлений на Android: видно, включены они или выключены.
+class _PushSwitchTile extends StatefulWidget {
+  const _PushSwitchTile();
+
+  @override
+  State<_PushSwitchTile> createState() => _PushSwitchTileState();
+}
+
+class _PushSwitchTileState extends State<_PushSwitchTile> {
+  bool? _on;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    androidPushOn().then((v) {
+      if (mounted) setState(() => _on = v);
+    });
+  }
+
+  Future<void> _toggle(bool v) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final err = v ? await enablePush() : await disableAndroidPush();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _on = err == null ? v : !v;
+    });
+    if (err != null) {
+      showTajToast(SnackBar(content: Text(err)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SwitchListTile(
+      secondary: const Icon(Icons.notifications_active_outlined, color: AppColors.primary),
+      title: Text(tr('Уведомления на телефоне', 'Огоҳиҳо ба телефон'),
+          style: const TextStyle(fontWeight: FontWeight.w600)),
+      value: _on ?? false,
+      activeTrackColor: AppColors.primary,
+      onChanged: (_on == null || _busy) ? null : _toggle,
+    );
   }
 }

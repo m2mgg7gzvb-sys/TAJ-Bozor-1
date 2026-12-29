@@ -1,3 +1,4 @@
+import 'telegram_login.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -35,7 +36,12 @@ class _ResumeWatcher with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    if (Supabase.instance.client.auth.currentSession == null) return;
+    if (Supabase.instance.client.auth.currentSession == null) {
+      // Вернулись из Telegram или WhatsApp без входа: продолжаем ждать подтверждение.
+      final ctx = appNavigatorKey.currentState?.overlay?.context;
+      if (ctx != null) unawaited(resumeTelegramLogin(ctx));
+      return;
+    }
     _onSession(Supabase.instance.client.auth.currentSession);
     refreshUnread();
     notesRevision.value++;
@@ -52,6 +58,9 @@ void startNotifications() {
   WidgetsBinding.instance.addObserver(_resumeWatcher);
   _onSession(Supabase.instance.client.auth.currentSession);
 }
+
+/// Какой чат сейчас открыт на экране: о новых сообщениях в нём баннер не показываем.
+String? openConversationId;
 
 void _onSession(Session? session) {
   _channel?.unsubscribe();
@@ -97,7 +106,7 @@ void _onSession(Session? session) {
       table: 'messages',
       callback: (payload) {
         final row = payload.newRecord;
-        if (row['sender_id'] != me) {
+        if (row['sender_id'] != me && row['conversation_id'] != openConversationId) {
           showTopBanner('Новое сообщение', (row['body'] as String?) ?? '');
         }
         refreshUnread();

@@ -3,7 +3,6 @@ import 'taj_toast.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'theme.dart';
 
@@ -33,7 +32,6 @@ enum _Phase { idle, verifying, success, error }
 
 class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin {
   final _ctrl = TextEditingController();
-  final _focus = FocusNode();
   _Phase _phase = _Phase.idle;
   String? _error;
   int _cooldown = 30;
@@ -50,20 +48,13 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
   void initState() {
     super.initState();
     _ctrl.addListener(_onChanged);
-    _focus.addListener(() {
-      if (mounted) setState(() {});
-    });
     _startCooldown();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focus.requestFocus();
-    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _ctrl.dispose();
-    _focus.dispose();
     _shake.dispose();
     _ripple.dispose();
     _spin.dispose();
@@ -114,7 +105,6 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
     if (!mounted) return;
     _ctrl.clear();
     setState(() => _phase = _Phase.idle);
-    _focus.requestFocus();
   }
 
   Future<void> _resend() async {
@@ -189,7 +179,9 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
           ),
           const SizedBox(height: 26),
           _boxes(accent, error, success),
-          const SizedBox(height: 22),
+          const SizedBox(height: 14),
+          _keypad(!success && !error && !verifying),
+          const SizedBox(height: 16),
           _button(success, verifying),
           const SizedBox(height: 14),
           Row(
@@ -289,58 +281,96 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
   Widget _boxes(Color accent, bool error, bool success) {
     final text = _ctrl.text;
     final focusIndex = text.length.clamp(0, widget.codeLength - 1);
-    return Stack(
-      children: [
-        AnimatedBuilder(
-          animation: _shake,
-          builder: (context, child) {
-            final dx = error ? math.sin(_shake.value * math.pi * 4) * 10 * (1 - _shake.value) : 0.0;
-            return Transform.translate(offset: Offset(dx, 0), child: child);
-          },
-          child: Row(
-            children: [
-              for (var i = 0; i < widget.codeLength; i++)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: AspectRatio(
-                      aspectRatio: 0.85,
-                      child: _box(i, text, focusIndex, accent, error, success),
-                    ),
-                  ),
+    return AnimatedBuilder(
+      animation: _shake,
+      builder: (context, child) {
+        final dx = error ? math.sin(_shake.value * math.pi * 4) * 10 * (1 - _shake.value) : 0.0;
+        return Transform.translate(offset: Offset(dx, 0), child: child);
+      },
+      child: Row(
+        children: [
+          for (var i = 0; i < widget.codeLength; i++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: AspectRatio(
+                  aspectRatio: 0.85,
+                  child: _box(i, text, focusIndex, accent, error, success),
                 ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Экранная цифровая клавиатура. Системного поля ввода нет, поэтому системной подсветки не бывает.
+  Widget _keypad(bool enabled) {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var r = 0; r < 4; r++)
+          Row(
+            children: [
+              for (var c = 0; c < 3; c++) Expanded(child: _key(keys[r * 3 + c], enabled)),
             ],
           ),
-        ),
-        Positioned.fill(
-          child: Opacity(
-            opacity: 0,
-            child: TextField(
-              controller: _ctrl,
-              focusNode: _focus,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              maxLength: widget.codeLength,
-              autofillHints: const [AutofillHints.oneTimeCode],
-              enabled: !success && !error,
-              decoration: const InputDecoration(counterText: '', border: InputBorder.none),
-            ),
-          ),
-        ),
       ],
     );
   }
 
+  Widget _key(String k, bool enabled) {
+    if (k.isEmpty) return const SizedBox(height: 56);
+    final isBack = k == '⌫';
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled ? () => _press(k) : null,
+          child: SizedBox(
+            height: 52,
+            child: Center(
+              child: isBack
+                  ? Icon(Icons.backspace_outlined, color: enabled ? AppColors.ink : AppColors.muted)
+                  : Text(
+                      k,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: enabled ? AppColors.ink : AppColors.muted,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _press(String k) {
+    if (k == '⌫') {
+      if (_ctrl.text.isEmpty) return;
+      _ctrl.text = _ctrl.text.substring(0, _ctrl.text.length - 1);
+    } else {
+      if (_ctrl.text.length >= widget.codeLength) return;
+      _ctrl.text = _ctrl.text + k;
+    }
+    _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
+  }
+
   Widget _box(int i, String text, int focusIndex, Color accent, bool error, bool success) {
     final char = i < text.length ? text[i] : '';
-    final focused = _focus.hasFocus && i == focusIndex && text.length < widget.codeLength;
+    final focused = i == focusIndex && text.length < widget.codeLength;
+    // Без подсветки фокуса: ячейки одинаковые, меняются только ошибка и успех.
     final borderColor = error
         ? AppColors.ruby
         : success
             ? AppColors.primary
-            : focused
-                ? AppColors.primary
-                : AppColors.line;
+            : AppColors.line;
     final fill = error
         ? AppColors.ruby.withValues(alpha: 0.08)
         : success
@@ -351,10 +381,7 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: focused ? 2 : 1.4),
-        boxShadow: focused
-            ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.18), blurRadius: 12, spreadRadius: 1)]
-            : null,
+        border: Border.all(color: borderColor, width: 1.4),
       ),
       alignment: Alignment.center,
       child: char.isEmpty

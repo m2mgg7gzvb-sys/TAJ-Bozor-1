@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'taj_toast.dart';
 
@@ -46,6 +47,7 @@ class _HomeShellState extends State<HomeShell> {
     _index = tabIndex.value;
     tabIndex.addListener(_onTabChanged);
     FavoritesStore.load();
+    if (!kIsWeb) unawaited(initPushOpen());
     // Подпись последней вкладки меняется после входа и выхода: «Войти» → «Профиль».
     isAdminNow.addListener(_onAdminChanged);
     _loadAdmin();
@@ -56,6 +58,8 @@ class _HomeShellState extends State<HomeShell> {
         lockAdminPanel();
       }
       if (state.event == AuthChangeEvent.signedIn) {
+        // После входа или регистрации открываем «Поиск», а не профиль
+        tabIndex.value = 0;
         _loadAdmin();
         if (mounted) maybeShowLanguageOnboarding(context);
         _askPush();
