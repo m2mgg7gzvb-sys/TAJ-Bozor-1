@@ -1860,7 +1860,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     final isPhotoOnly = m['attachment_kind'] == 'image' && m['reply_to'] == null;
                     final bubbleBox = Container(
                       padding: isPhotoOnly ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      constraints: const BoxConstraints(maxWidth: 260),
+                      // Фото без пузыря могут занимать больше ширины, чем текст
+                      constraints: BoxConstraints(
+                        maxWidth: isPhotoOnly ? MediaQuery.sizeOf(context).width * 0.62 : 260,
+                      ),
                       decoration: isPhotoOnly
                           ? null
                           : _raised(
