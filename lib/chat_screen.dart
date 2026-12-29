@@ -848,9 +848,9 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       );
     }
-    return Text(_lastSeenText(seen),
-        maxLines: 2,
-        overflow: TextOverflow.visible,
+    // Если время не помещается в шапку, строка едет по своей дорожке (как в примере)
+    return _MarqueeText(
+        text: _lastSeenText(seen),
         style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
@@ -2277,5 +2277,85 @@ class _TypingStatusState extends State<_TypingStatus> with SingleTickerProviderS
         ),
       ],
     );
+  }
+}
+
+/// Строка, которая не помещается по ширине: стоит секунду, потом едет по кругу в своей дорожке.
+class _MarqueeText extends StatefulWidget {
+  const _MarqueeText({required this.text, required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  State<_MarqueeText> createState() => _MarqueeTextState();
+}
+
+class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderStateMixin {
+  static const _gap = 40.0;
+
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(seconds: 7));
+  Timer? _delay;
+  bool _scrolling = false;
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _setScrolling(bool on) {
+    if (on == _scrolling) return;
+    _scrolling = on;
+    _delay?.cancel();
+    _c.stop();
+    _c.value = 0;
+    if (on) {
+      _delay = Timer(const Duration(seconds: 1), () {
+        if (mounted && _scrolling) _c.repeat();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, cons) {
+      final tp = TextPainter(
+        text: TextSpan(text: widget.text, style: widget.style),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final textW = tp.width;
+      final overflow = textW > cons.maxWidth;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _setScrolling(overflow);
+      });
+      if (!overflow) {
+        return Text(widget.text, style: widget.style, maxLines: 1);
+      }
+      final shift = textW + _gap;
+      return ClipRect(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (_, __) => Transform.translate(
+            offset: Offset(-_c.value * shift, 0),
+            child: OverflowBox(
+              maxWidth: double.infinity,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(widget.text, style: widget.style, maxLines: 1, softWrap: false),
+                  const SizedBox(width: _gap),
+                  Text(widget.text, style: widget.style, maxLines: 1, softWrap: false),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    });
   }
 }
