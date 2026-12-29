@@ -642,6 +642,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool get _isSeller => _conv?['seller_id'] == _me;
 
+  /// Роль и быстрые ответы только в переписке по объявлению (не в поддержке и не в личных чатах).
+  bool get _showRole => _listing != null && _conv?['kind'] != 'support';
+
   /// Собеседник в этом чате (для поддержки статуса нет).
   /// Пузырёк с тремя точками для пустого чата.
   Widget _chatBubble(Color color, double w, double h, {Color dotColor = Colors.white}) {
@@ -1449,7 +1452,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              Text(
+              if (_showRole)
+                Text(
                 _otherId != null && _conv?['seller_id'] == _otherId
                     ? tr('Продавец', 'Фурӯшанда')
                     : tr('Покупатель', 'Харидор'),
@@ -1883,7 +1887,7 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-          _quickReplies(),
+          if (_showRole) _quickReplies(),
           if (_replyTo != null) _replyBar(),
           SafeArea(
             top: false,

@@ -372,6 +372,7 @@ class _ChatTile extends StatelessWidget {
                 style: TextStyle(fontWeight: unread ? FontWeight.w800 : FontWeight.w700),
               ),
             ),
+            if (listing != null && chat['kind'] != 'support') ...[
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -384,6 +385,7 @@ class _ChatTile extends StatelessWidget {
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.primary),
               ),
             ),
+            ],
           ],
         ),
         subtitle: Text(
