@@ -66,15 +66,16 @@ class _ChatImageState extends State<ChatImage> {
 
   @override
   Widget build(BuildContext context) {
+    // Фиксированный размер: заглушка и готовое фото занимают одно место, пузырь не прыгает.
     final placeholder = Container(
       width: 220,
-      height: 150,
+      height: 160,
       color: AppColors.muted.withValues(alpha: 0.12),
     );
     if (_failed) {
       return SizedBox(
         width: 220,
-        height: 120,
+        height: 160,
         child: Center(child: Text('Не удалось загрузить фото', style: TextStyle(color: AppColors.muted))),
       );
     }
@@ -84,11 +85,12 @@ class _ChatImageState extends State<ChatImage> {
       child: Image.network(
         _url!,
         width: 220,
+        height: 160,
         fit: BoxFit.cover,
         loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
         errorBuilder: (_, __, ___) => SizedBox(
           width: 220,
-          height: 120,
+          height: 160,
           child: Center(child: Text('Не удалось загрузить фото', style: TextStyle(color: AppColors.muted))),
         ),
       ),

@@ -254,6 +254,11 @@ class _ChatScreenState extends State<ChatScreen> {
   final _ctrl = TextEditingController();
   bool _sending = false;
 
+  /// Фото, которое сейчас отправляется: миниатюра и номер (показываем внизу списка).
+  Uint8List? _uploadPreview;
+  int _uploadTotal = 0;
+  int _uploadIndex = 0;
+
   Stream<List<Map<String, dynamic>>>? _stream;
   // Переподключение realtime-потока после сбоя сети, без показа ошибки при первом сбое
   int _streamRetries = 0;
@@ -822,6 +827,45 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   /// Строка под именем собеседника: онлайн, печатает, записывает голос или время захода.
+  /// Полоса отправки фото: миниатюра, номер и спиннер.
+  Widget _uploadBar() {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(8),
+        constraints: const BoxConstraints(maxWidth: 260),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_uploadPreview != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.memory(_uploadPreview!, width: 44, height: 44, fit: BoxFit.cover),
+              ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                tr('Отправка фото $_uploadIndex из $_uploadTotal…', 'Фиристодани акс $_uploadIndex аз $_uploadTotal…'),
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget? _statusWidget() {
     if (_otherId == null) return null;
     const base = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
@@ -1059,11 +1103,21 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (files.isEmpty) return;
 
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _uploadTotal = files.length;
+      _uploadIndex = 0;
+    });
     try {
       final db = Supabase.instance.client;
       for (final file in files) {
         final bytes = await file.readAsBytes();
+        if (mounted) {
+          setState(() {
+            _uploadPreview = bytes;
+            _uploadIndex += 1;
+          });
+        }
         if (bytes.length > 10 * 1024 * 1024) {
           if (mounted) {
             showTajToast(SnackBar(content: Text(tr('Фото больше 10 МБ', 'Акс аз 10 МБ зиёд аст'))));
@@ -1092,7 +1146,12 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _sending = false);
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _uploadPreview = null;
+        });
+      }
     }
   }
 
@@ -1703,8 +1762,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 return ListView.builder(
                   reverse: true,
                   padding: const EdgeInsets.all(12),
-                  itemCount: items.length,
-                  itemBuilder: (_, i) {
+                  itemCount: items.length + (_uploadPreview != null ? 1 : 0),
+                  itemBuilder: (_, raw) {
+                    // Внизу списка (первый элемент reverse-списка) — полоса загрузки фото
+                    final i = _uploadPreview != null ? raw - 1 : raw;
+                    if (i < 0) return _uploadBar();
                     final m = items[items.length - 1 - i];
                     final mine = m['sender_id'] == _me;
                     final senderId = m['sender_id'] as String?;
