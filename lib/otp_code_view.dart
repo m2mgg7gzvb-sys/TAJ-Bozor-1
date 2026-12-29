@@ -325,6 +325,9 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
             child: TextField(
               controller: _ctrl,
               focusNode: _focus,
+              // Без курсора и маркеров выделения Android: иначе появляется кружок, который двигается при вводе
+              showCursor: false,
+              enableInteractiveSelection: false,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               maxLength: widget.codeLength,
