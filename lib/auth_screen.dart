@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'notify_store.dart';
 import 'otp_code_view.dart';
+import 'taj_toast.dart';
 import 'theme.dart';
 import 'green_button.dart';
 
@@ -33,6 +35,9 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _showPassword = false;
   String? _error;
   bool _isRegister = false;
+
+  /// Режим «Забыли пароль»: вход по коду из письма, затем задаём новый пароль.
+  bool _resetMode = false;
 
   /// Пароль регистрации: сохраняем в аккаунт после подтверждения кода.
   String? _pendingPassword;
@@ -69,7 +74,29 @@ class _AuthScreenState extends State<AuthScreen> {
     final email = _emailCtrl.text.trim();
     final name = _nameCtrl.text.trim();
     final password = _passwordCtrl.text;
-    final isReview = !_isRegister && email.toLowerCase() == _reviewEmail;
+    final isReview = !_isRegister && !_resetMode && email.toLowerCase() == _reviewEmail;
+
+    if (_resetMode) {
+      if (!_validEmail(email)) {
+        setState(() => _error = 'Проверьте почту');
+        return;
+      }
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+      try {
+        await _db.auth.signInWithOtp(email: email, shouldCreateUser: false);
+        setState(() => _codeStep = true);
+      } on AuthException catch (e) {
+        setState(() => _error = e.message);
+      } catch (_) {
+        setState(() => _error = 'Не удалось отправить код. Проверьте сеть');
+      } finally {
+        if (mounted) setState(() => _loading = false);
+      }
+      return;
+    }
 
     if (_isRegister && name.length < 2) {
       setState(() => _error = 'Укажите имя');
@@ -127,6 +154,13 @@ class _AuthScreenState extends State<AuthScreen> {
         email: _emailCtrl.text.trim(),
         token: code,
       );
+      if (_resetMode) {
+        // Вход по коду выполнен: сразу просим новый пароль (экран входа уже может закрыться)
+        _resetMode = false;
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        _askNewPassword();
+        return null;
+      }
       final pending = _pendingPassword;
       if (_isRegister && pending != null) {
         try {
@@ -143,6 +177,31 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (_) {
       return 'Не удалось проверить код. Проверьте сеть';
     }
+  }
+
+  /// Диалог нового пароля после входа по коду. Открывается через корневой навигатор,
+  /// потому что экран входа закрывается сразу после подтверждения кода.
+  void _askNewPassword() {
+    final ctx = appNavigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    showDialog<void>(
+      context: ctx,
+      barrierDismissible: false,
+      builder: (dctx) => _NewPasswordDialog(
+        onSave: (password) async {
+          try {
+            await Supabase.instance.client.auth.updateUser(UserAttributes(password: password));
+            if (dctx.mounted) Navigator.of(dctx).pop();
+            showTajToast(const SnackBar(content: Text('Пароль сохранён')));
+            return null;
+          } on AuthException catch (e) {
+            return e.message;
+          } catch (_) {
+            return 'Не удалось сохранить пароль. Проверьте сеть';
+          }
+        },
+      ),
+    );
   }
 
   /// Отправляет код повторно. Возвращает null при успехе.
@@ -211,13 +270,15 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                _isRegister
-                    ? 'Укажите имя, почту и пароль. Код придёт на почту'
-                    : 'Введите почту и пароль. Код придёт на почту',
+                _resetMode
+                    ? 'Введите почту. Код придёт на почту, потом зададите новый пароль'
+                    : _isRegister
+                        ? 'Укажите имя, почту и пароль. Код придёт на почту'
+                        : 'Введите почту и пароль. Код придёт на почту',
                 style: theme.textTheme.bodyMedium?.copyWith(color: Colors.black54),
               ),
               const SizedBox(height: 24),
-              if (_isRegister) ...[
+              if (_isRegister && !_resetMode) ...[
                 TextField(
                   controller: _nameCtrl,
                   decoration: const InputDecoration(labelText: 'Имя'),
@@ -231,7 +292,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 decoration: const InputDecoration(labelText: 'Почта'),
               ),
               const SizedBox(height: 12),
-              TextField(
+              if (!_resetMode) TextField(
                 controller: _passwordCtrl,
                 obscureText: !_showPassword,
                 autocorrect: false,
@@ -277,17 +338,103 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => setState(() {
-                  _isRegister = !_isRegister;
-                  _error = null;
-                }),
-                child: Text(_isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'),
-              ),
+              if (_resetMode)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _resetMode = false;
+                    _error = null;
+                  }),
+                  child: const Text('Вернуться ко входу'),
+                )
+              else ...[
+                if (!_isRegister)
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _resetMode = true;
+                      _error = null;
+                    }),
+                    child: const Text('Забыли пароль?'),
+                  ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _isRegister = !_isRegister;
+                    _error = null;
+                  }),
+                  child: Text(_isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'),
+                ),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Новый пароль после входа по коду из письма.
+class _NewPasswordDialog extends StatefulWidget {
+  const _NewPasswordDialog({required this.onSave});
+
+  /// Возвращает null при успехе или текст ошибки.
+  final Future<String?> Function(String password) onSave;
+
+  @override
+  State<_NewPasswordDialog> createState() => _NewPasswordDialogState();
+}
+
+class _NewPasswordDialogState extends State<_NewPasswordDialog> {
+  final _ctrl = TextEditingController();
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_ctrl.text.length < 8) {
+      setState(() => _error = 'Пароль не короче 8 символов');
+      return;
+    }
+    setState(() => _saving = true);
+    final err = await widget.onSave(_ctrl.text);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      _error = err;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Новый пароль'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _ctrl,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: const InputDecoration(labelText: 'Пароль'),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: const TextStyle(color: Colors.red)),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : _save,
+          child: _saving
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Text('Сохранить'),
+        ),
+      ],
     );
   }
 }
