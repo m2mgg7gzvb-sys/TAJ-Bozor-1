@@ -78,9 +78,14 @@ Future<String?> _waitForLogin(
 }) async {
   final client = Supabase.instance.client;
   final deadline = started.add(_pendingTtl);
+  var first = true;
   while (!cancelled() && DateTime.now().isBefore(deadline)) {
-    final fast = DateTime.now().difference(started) < const Duration(seconds: 30);
-    await Future<void>.delayed(Duration(milliseconds: fast ? 1000 : 2000));
+    // Первая проверка сразу, после возврата из Telegram; потом чаще в первую минуту
+    if (!first) {
+      final fast = DateTime.now().difference(started) < const Duration(minutes: 1);
+      await Future<void>.delayed(Duration(milliseconds: fast ? 700 : 1500));
+    }
+    first = false;
     if (cancelled()) return 'cancelled';
     try {
       final res = await client.functions.invoke(

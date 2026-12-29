@@ -897,6 +897,16 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// Ширина имени и статуса в шапке: минус аватар и реально показанные иконки справа
+  double _titleMaxWidth(BuildContext context) {
+    final icons = (_peerContacts?.whatsappUri != null ? 1 : 0) +
+        (_peerContacts?.telegramUri != null ? 1 : 0) +
+        ((_conv != null && _conv!['kind'] != 'support') ? 1 : 0) +
+        (_hasChatMenu ? 1 : 0);
+    final leading = _otherId == null ? 56.0 : 92.0;
+    return (MediaQuery.sizeOf(context).width - leading - icons * 44 - 12).clamp(120.0, 1000.0);
+  }
+
   Widget? _statusWidget() {
     if (_otherId == null) return null;
     const base = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
@@ -1276,39 +1286,74 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  /// Нажал — начинается запись, нажал ещё раз — запись уходит в чат.
-  Future<void> _toggleRecord() async {
-    if (_sending) return;
-    if (!_recording) {
-      if (!await _recorder.hasPermission()) {
-        _snack(tr('Разрешите доступ к микрофону', 'Дастрасӣ ба микрофонро иҷозат диҳед'));
-        return;
-      }
-      try {
-        final dir = await getTemporaryDirectory();
-        final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
-        await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
-      } catch (_) {
-        _snack(tr('Не удалось начать запись', 'Сабти овоз оғоз нашуд'));
-        return;
-      }
-      _recElapsed = Duration.zero;
-      _recTimer?.cancel();
-      _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() => _recElapsed += const Duration(seconds: 1));
-      });
-      setState(() => _recording = true);
-      _sendActivity('recording');
-      _recActivityTimer?.cancel();
-      _recActivityTimer = Timer.periodic(const Duration(seconds: 2), (_) => _sendActivity('recording'));
+  bool _holdActive = false; // палец ещё на кнопке микрофона
+  bool _holdCancelled = false; // палец ушёл влево: запись отменяется
+
+  /// Удержание микрофона: запись идёт, пока палец на кнопке.
+  Future<void> _onHoldStart() async {
+    _holdActive = true;
+    _holdCancelled = false;
+    await _startRecording();
+  }
+
+  /// Палец отпущен: запись уходит в чат, если её не отменили сдвигом влево.
+  void _onHoldEnd() {
+    final cancelled = _holdCancelled;
+    _holdActive = false;
+    if (!cancelled && _recording) _finishRecording(send: true);
+  }
+
+  /// Сдвиг пальца влево при удержании: больше 90 px — отмена записи.
+  void _onHoldMove(double dx) {
+    if (_holdCancelled || dx > -90) return;
+    _holdCancelled = true;
+    if (_recording) _finishRecording(send: false);
+  }
+
+  Future<void> _startRecording() async {
+    if (_sending || _recording) return;
+    if (!await _recorder.hasPermission()) {
+      _snack(tr('Разрешите доступ к микрофону', 'Дастрасӣ ба микрофонро иҷозат диҳед'));
       return;
     }
+    try {
+      final dir = await getTemporaryDirectory();
+      final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
+    } catch (_) {
+      _snack(tr('Не удалось начать запись', 'Сабти овоз оғоз нашуд'));
+      return;
+    }
+    _recElapsed = Duration.zero;
+    _recTimer?.cancel();
+    _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _recElapsed += const Duration(seconds: 1));
+    });
+    setState(() => _recording = true);
+    _sendActivity('recording');
+    _recActivityTimer?.cancel();
+    _recActivityTimer = Timer.periodic(const Duration(seconds: 2), (_) => _sendActivity('recording'));
+    // Палец успели отпустить, пока шёл запуск записи
+    if (!_holdActive) await _finishRecording(send: !_holdCancelled);
+  }
+
+  /// Останавливает запись. send=false — запись просто удаляется.
+  Future<void> _finishRecording({required bool send}) async {
+    if (!_recording) return;
     _recTimer?.cancel();
     _recActivityTimer?.cancel();
     _sendActivity('idle');
-    final recordedUrl = await _recorder.stop();
-    setState(() => _recording = false);
-    if (recordedUrl == null) return;
+    String? recordedUrl;
+    try {
+      recordedUrl = await _recorder.stop();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _recElapsed = Duration.zero;
+      });
+    }
+    if (!send || recordedUrl == null) return;
     setState(() => _sending = true);
     try {
       final bytes = await XFile(recordedUrl).readAsBytes();
@@ -1469,7 +1514,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ],
               ),
         title: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: (MediaQuery.sizeOf(context).width - 210).clamp(120.0, 1000.0)),
+          constraints: BoxConstraints(maxWidth: _titleMaxWidth(context)),
           child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Нажатие на имя открывает профиль собеседника.
@@ -1850,9 +1895,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         ],
                       ),
                     );
-                    final bubble = GestureDetector(
-                      // Долгое нажатие на любое сообщение — ответить на него
-                      onLongPress: () => setState(() => _replyTo = m),
+                    final bubble = _SwipeReply(
+                      // Свайп сообщения вправо — ответить на него
+                      onReply: () => setState(() => _replyTo = m),
                       child: bubbleBox,
                     );
                     final day = _tajikDay(m['created_at'] as String?);
@@ -1949,21 +1994,31 @@ class _ChatScreenState extends State<ChatScreen> {
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: _ctrl,
                     builder: (_, value, __) {
+                      final hasText = value.text.trim().isNotEmpty;
+                      Widget button;
                       if (_recording) {
-                        return _PulseSendButton(onPressed: _sending ? null : _toggleRecord);
-                      }
-                      if (value.text.trim().isNotEmpty) {
-                        return IconButton.filled(
+                        button = _PulseSendButton(onPressed: _sending ? null : () => _finishRecording(send: true));
+                      } else if (hasText) {
+                        button = IconButton.filled(
                           onPressed: _sending ? null : _send,
                           icon: const Icon(Icons.send_rounded),
                         );
+                      } else {
+                        // Микрофон: тап ничего не делает, запись идёт только при удержании
+                        button = IgnorePointer(
+                          child: IconButton.filled(
+                            onPressed: () {},
+                            icon: const Icon(Icons.mic_rounded),
+                          ),
+                        );
                       }
-                      return IconButton.filled(
-                        style: _recording
-                            ? IconButton.styleFrom(backgroundColor: Colors.red)
-                            : null,
-                        onPressed: _sending ? null : _toggleRecord,
-                        icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
+                      // Жесты держим на одном месте, чтобы удержание не сбрасывалось при смене кнопки
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPressStart: (hasText || _sending || _recording) ? null : (_) => _onHoldStart(),
+                        onLongPressMoveUpdate: (d) => _onHoldMove(d.offsetFromOrigin.dx),
+                        onLongPressEnd: (_) => _onHoldEnd(),
+                        child: button,
                       );
                     },
                   ),
@@ -2458,5 +2513,52 @@ class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderSta
         ),
       );
     });
+  }
+}
+
+/// Свайп сообщения вправо: при сдвиге больше 60 px открывает ответ на сообщение.
+class _SwipeReply extends StatefulWidget {
+  const _SwipeReply({required this.child, required this.onReply});
+
+  final Widget child;
+  final VoidCallback onReply;
+
+  @override
+  State<_SwipeReply> createState() => _SwipeReplyState();
+}
+
+class _SwipeReplyState extends State<_SwipeReply> {
+  static const _maxShift = 80.0;
+  static const _trigger = 60.0;
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (_dx / _trigger).clamp(0.0, 1.0);
+    return Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        // Значок ответа появляется по мере сдвига
+        Opacity(
+          opacity: progress,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Icon(Icons.reply_rounded, color: AppColors.primary, size: 22),
+          ),
+        ),
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragUpdate: (d) {
+            setState(() => _dx = (_dx + d.delta.dx).clamp(0.0, _maxShift));
+          },
+          onHorizontalDragEnd: (_) {
+            if (_dx >= _trigger) widget.onReply();
+            setState(() => _dx = 0);
+          },
+          onHorizontalDragCancel: () => setState(() => _dx = 0),
+          child: Transform.translate(offset: Offset(_dx, 0), child: widget.child),
+        ),
+      ],
+    );
   }
 }
