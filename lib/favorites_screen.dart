@@ -52,7 +52,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   Future<List<Map<String, dynamic>>> _load() async {
     if (Supabase.instance.client.auth.currentSession == null) return [];
-    final ids = FavoritesStore.ids.value.toList();
+    // Порядок: последнее добавленное в избранное — первым
+    final ids = [
+      ...FavoritesStore.order.where((id) => FavoritesStore.ids.value.contains(id)),
+      ...FavoritesStore.ids.value.where((id) => !FavoritesStore.order.contains(id)),
+    ];
     if (ids.isEmpty) return [];
     final rows = await Supabase.instance.client
         .from('listings')
@@ -60,6 +64,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         .inFilter('id', ids)
         .eq('status', 'active');
     final items = List<Map<String, dynamic>>.from(rows);
+    items.sort((a, b) => ids.indexOf(a['id'] as String).compareTo(ids.indexOf(b['id'] as String)));
     _loaded = items;
     final uid = Supabase.instance.client.auth.currentUser?.id;
     if (uid != null) {

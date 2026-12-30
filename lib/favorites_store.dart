@@ -8,6 +8,9 @@ class FavoritesStore {
   /// Id объявлений, которые пользователь добавил в избранное.
   static final ids = ValueNotifier<Set<String>>({});
 
+  /// Порядок показа: сверху самое последнее добавленное в избранное.
+  static List<String> order = [];
+
   static SupabaseClient get _db => Supabase.instance.client;
 
   static String? get _uid => _db.auth.currentUser?.id;
@@ -17,11 +20,17 @@ class FavoritesStore {
     final uid = _uid;
     if (uid == null) {
       ids.value = {};
+      order = [];
       return;
     }
     try {
-      final rows = await _db.from('favorites').select('listing_id').eq('user_id', uid);
-      ids.value = {for (final r in rows) r['listing_id'] as String};
+      final rows = await _db
+          .from('favorites')
+          .select('listing_id, created_at')
+          .eq('user_id', uid)
+          .order('created_at', ascending: false);
+      order = [for (final r in rows) r['listing_id'] as String];
+      ids.value = order.toSet();
     } catch (_) {
       // Оставляем прежнее состояние, сердечки просто не подсветятся.
     }
@@ -32,13 +41,17 @@ class FavoritesStore {
     final uid = _uid;
     if (uid == null) return 'Войдите, чтобы сохранять избранное';
     final wasFav = ids.value.contains(listingId);
+    final prevOrder = List<String>.from(order);
 
     // Сразу показываем новое состояние, при ошибке откатываем.
     final next = Set<String>.from(ids.value);
     if (wasFav) {
       next.remove(listingId);
+      order = order.where((id) => id != listingId).toList();
     } else {
       next.add(listingId);
+      // Новое избранное — сверху
+      order = [listingId, ...order.where((id) => id != listingId)];
     }
     ids.value = next;
 
@@ -50,6 +63,7 @@ class FavoritesStore {
       }
       return null;
     } catch (_) {
+      order = prevOrder;
       final rollback = Set<String>.from(ids.value);
       if (wasFav) {
         rollback.add(listingId);
