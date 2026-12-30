@@ -34,6 +34,7 @@ enum _Phase { idle, verifying, success, error }
 class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin {
   final _ctrl = TextEditingController();
   final _focus = FocusNode();
+  final _boxesKey = GlobalKey();
   _Phase _phase = _Phase.idle;
   String? _error;
   int _cooldown = 30;
@@ -50,6 +51,7 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
   void initState() {
     super.initState();
     _ctrl.addListener(_onChanged);
+    _focus.addListener(_onFocusChange);
     _startCooldown();
     // Системная клавиатура открывается сама при появлении экрана
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -61,6 +63,7 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
   void dispose() {
     _timer?.cancel();
     _ctrl.dispose();
+    _focus.removeListener(_onFocusChange);
     _focus.dispose();
     _shake.dispose();
     _ripple.dispose();
@@ -79,6 +82,20 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
       } else {
         setState(() => _cooldown--);
       }
+    });
+  }
+
+  /// Когда клавиатура открылась, прокручиваем, чтобы ячейки не оказались под ней.
+  void _onFocusChange() {
+    if (!_focus.hasFocus) return;
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      final ctx = _boxesKey.currentContext;
+      if (!mounted || ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 250),
+        alignment: 0.5,
+      );
     });
   }
 
@@ -135,7 +152,7 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
     final accent = error ? AppColors.ruby : (success ? AppColors.primary : AppColors.primary);
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
+      padding: const EdgeInsets.fromLTRB(22, 4, 22, 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(28),
@@ -151,6 +168,16 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Одна стрелка назад внутри плитки (вместо верхней панели экрана)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              onPressed: widget.onChangeEmail,
+              icon: Icon(Icons.arrow_back, color: AppColors.ink),
+              tooltip: 'Назад',
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
           _statusIcon(accent, success, error, verifying),
           const SizedBox(height: 20),
           AnimatedSwitcher(
@@ -188,8 +215,9 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
           _inputField(verifying, success),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _focus.requestFocus(),
-            child: _boxes(accent, error, success),
+            // Тап по ячейкам: открывает клавиатуру, а если она открыта, закрывает её
+            onTap: () => _focus.hasFocus ? _focus.unfocus() : _focus.requestFocus(),
+            child: KeyedSubtree(key: _boxesKey, child: _boxes(accent, error, success)),
           ),
           const SizedBox(height: 14),
           Row(
