@@ -125,6 +125,12 @@ class _AuthScreenState extends State<AuthScreen> {
         return;
       }
       if (_isRegister) {
+        // Проверяем в базе до отправки кода: занятая почта не получает код и пароль не меняется.
+        final taken = await _db.rpc('email_registered', params: {'p_email': email});
+        if (taken == true) {
+          setState(() => _error = 'Этот аккаунт уже зарегистрирован в TAJ Bozor. Перейдите в раздел Вход');
+          return;
+        }
         _registerStartedAt = DateTime.now();
         await _db.auth.signInWithOtp(
           email: email,

@@ -290,7 +290,10 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
     return SizedBox(
       width: 1,
       height: 1,
-      child: TextField(
+      // Уводим поле за экран: курсор и точка Samsung не видны над ячейками, фокус и клавиатура остаются.
+      child: Transform.translate(
+        offset: const Offset(-5000, 0),
+        child: TextField(
         focusNode: _focus,
         controller: _ctrl,
         enabled: !success,
@@ -307,6 +310,7 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
           counterText: '',
           isCollapsed: true,
           contentPadding: EdgeInsets.zero,
+        ),
         ),
       ),
     );
