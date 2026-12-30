@@ -331,16 +331,19 @@ class _SheetState extends State<_Sheet> {
           ),
           const SizedBox(height: 14),
           // Все кнопки входа одного цвета; порядок и подписи зависят от вкладки.
-          _PillButton(
-            label: 'Продолжить с Apple',
-            icon: ColorFiltered(
-              colorFilter: const ColorFilter.mode(AppColors.deep, BlendMode.srcIn),
-              child: Image.asset('assets/icons/apple_logo.png', height: 22),
+          // В Android-версии вход через Apple не показываем (в вебе кнопка есть).
+          if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) ...[
+            _PillButton(
+              label: 'Продолжить с Apple',
+              icon: ColorFiltered(
+                colorFilter: const ColorFilter.mode(AppColors.deep, BlendMode.srcIn),
+                child: Image.asset('assets/icons/apple_logo.png', height: 22),
+              ),
+              filled: false,
+              onPressed: () => onApple(_register),
             ),
-            filled: false,
-            onPressed: () => onApple(_register),
-          ),
-          const SizedBox(height: 6),
+            const SizedBox(height: 6),
+          ],
           _PillButton(
             label: 'Продолжить с Google',
             icon: Image.asset('assets/icons/google_logo.png', height: 20),
