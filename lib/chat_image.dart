@@ -68,9 +68,10 @@ class _ChatImageState extends State<ChatImage> {
   Widget build(BuildContext context) {
     // Фото показываются в натуральных пропорциях, почти во всю ширину пузыря (как в Telegram).
     // Заглушка занимает то же место, пока картинка грузится.
-    // Совпадает с максимальной шириной пузыря в чате (260)
-    final maxW = (MediaQuery.sizeOf(context).width * 0.7).clamp(180.0, 260.0);
-    const maxH = 380.0;
+    // Как в примере: фото занимает примерно 60% ширины экрана, по высоте до половины экрана
+    final size = MediaQuery.sizeOf(context);
+    final maxW = (size.width * 0.6).clamp(200.0, 320.0);
+    final maxH = (size.height * 0.5).clamp(320.0, 560.0);
     final placeholder = Container(
       width: maxW,
       height: maxW * 0.75,

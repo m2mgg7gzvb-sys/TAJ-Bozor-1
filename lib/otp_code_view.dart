@@ -3,6 +3,7 @@ import 'taj_toast.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'theme.dart';
 
@@ -32,6 +33,7 @@ enum _Phase { idle, verifying, success, error }
 
 class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin {
   final _ctrl = TextEditingController();
+  final _focus = FocusNode();
   _Phase _phase = _Phase.idle;
   String? _error;
   int _cooldown = 30;
@@ -49,12 +51,17 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
     super.initState();
     _ctrl.addListener(_onChanged);
     _startCooldown();
+    // Системная клавиатура открывается сама при появлении экрана
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _ctrl.dispose();
+    _focus.dispose();
     _shake.dispose();
     _ripple.dispose();
     _spin.dispose();
@@ -178,11 +185,12 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
             ),
           ),
           const SizedBox(height: 26),
-          _boxes(accent, error, success),
-          const SizedBox(height: 14),
-          _keypad(!success && !error && !verifying),
-          const SizedBox(height: 16),
-          _button(success, verifying),
+          _inputField(verifying, success),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _focus.requestFocus(),
+            child: _boxes(accent, error, success),
+          ),
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -277,6 +285,33 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
     );
   }
 
+  /// Системное поле ввода: почти невидимое, но получает фокус и открывает клавиатуру.
+  Widget _inputField(bool verifying, bool success) {
+    return SizedBox(
+      width: 1,
+      height: 1,
+      child: TextField(
+        focusNode: _focus,
+        controller: _ctrl,
+        enabled: !success,
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        maxLength: widget.codeLength,
+        showCursor: false,
+        cursorColor: Colors.transparent,
+        cursorWidth: 0,
+        enableInteractiveSelection: false,
+        style: const TextStyle(color: Colors.transparent, fontSize: 1),
+        decoration: const InputDecoration(
+          border: InputBorder.none,
+          counterText: '',
+          isCollapsed: true,
+          contentPadding: EdgeInsets.zero,
+        ),
+      ),
+    );
+  }
+
   /// Ячейки под код. Цифра «выскакивает», текущая ячейка подсвечена.
   Widget _boxes(Color accent, bool error, bool success) {
     final text = _ctrl.text;
@@ -303,65 +338,6 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
       ),
     );
   }
-
-  /// Экранная цифровая клавиатура. Системного поля ввода нет, поэтому системной подсветки не бывает.
-  Widget _keypad(bool enabled) {
-    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var r = 0; r < 4; r++)
-          Row(
-            children: [
-              for (var c = 0; c < 3; c++) Expanded(child: _key(keys[r * 3 + c], enabled)),
-            ],
-          ),
-      ],
-    );
-  }
-
-  Widget _key(String k, bool enabled) {
-    if (k.isEmpty) return const SizedBox(height: 56);
-    final isBack = k == '⌫';
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: enabled ? () => _press(k) : null,
-          child: SizedBox(
-            height: 52,
-            child: Center(
-              child: isBack
-                  ? Icon(Icons.backspace_outlined, color: enabled ? AppColors.ink : AppColors.muted)
-                  : Text(
-                      k,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        color: enabled ? AppColors.ink : AppColors.muted,
-                      ),
-                    ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _press(String k) {
-    if (k == '⌫') {
-      if (_ctrl.text.isEmpty) return;
-      _ctrl.text = _ctrl.text.substring(0, _ctrl.text.length - 1);
-    } else {
-      if (_ctrl.text.length >= widget.codeLength) return;
-      _ctrl.text = _ctrl.text + k;
-    }
-    _ctrl.selection = TextSelection.collapsed(offset: _ctrl.text.length);
-  }
-
   Widget _box(int i, String text, int focusIndex, Color accent, bool error, bool success) {
     final char = i < text.length ? text[i] : '';
     final focused = i == focusIndex && text.length < widget.codeLength;
@@ -403,68 +379,6 @@ class _OtpCodeViewState extends State<OtpCodeView> with TickerProviderStateMixin
                 ),
               ),
             ),
-    );
-  }
-
-  Widget _button(bool success, bool verifying) {
-    final ready = _ctrl.text.length == widget.codeLength;
-    final enabled = ready && !verifying && !success;
-    final colors = success
-        ? [AppColors.primary, AppColors.primary]
-        : [AppColors.primary, AppColors.deep];
-    return GestureDetector(
-      onTap: enabled ? _submit : null,
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 200),
-        opacity: (enabled || success || verifying) ? 1 : 0.45,
-        child: Container(
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(colors: colors),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.3),
-                blurRadius: 16,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            child: verifying
-                ? const Row(
-                    key: ValueKey('v'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      ),
-                      SizedBox(width: 10),
-                      Text('Проверяем…', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-                    ],
-                  )
-                : success
-                    ? const Row(
-                        key: ValueKey('s'),
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.check_rounded, color: Colors.white),
-                          SizedBox(width: 8),
-                          Text('Готово', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-                        ],
-                      )
-                    : const Text(
-                        'Подтвердить',
-                        key: ValueKey('i'),
-                        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
-                      ),
-          ),
-        ),
-      ),
     );
   }
 }

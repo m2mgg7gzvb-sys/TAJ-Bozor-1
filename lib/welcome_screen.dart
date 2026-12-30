@@ -347,16 +347,6 @@ class _SheetState extends State<_Sheet> {
             filled: false,
             onPressed: () => onGoogle(_register),
           ),
-          // WhatsApp в Android-версии скрыт: нужен бизнес-аккаунт Meta. На вебе кнопка остаётся.
-          if (kIsWeb) ...[
-            const SizedBox(height: 6),
-            _PillButton(
-              label: _register ? 'Зарегистрироваться через WhatsApp' : 'Продолжить с WhatsApp',
-              icon: Image.asset('assets/icons/whatsapp_logo.png', height: 22),
-              filled: false,
-              onPressed: () => startWhatsappLogin(context, register: _register),
-            ),
-          ],
           // Вход через Telegram через бота: открывается чат, вход подтверждается сам
           const SizedBox(height: 6),
           _PillButton(
