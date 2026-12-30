@@ -226,51 +226,61 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             ),
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 64,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (var i = 0; i < _photos.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: FutureBuilder<Uint8List>(
-                        future: _photos[i].readAsBytes(),
-                        builder: (_, snap) => snap.hasData
-                            ? Image.memory(snap.data!, width: 64, height: 64, fit: BoxFit.cover)
-                            : const SizedBox(width: 64, height: 64),
-                      ),
-                    ),
+          // Фото и кнопка в одном ряду: клавиатура не закрывает кнопку отправки
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 64,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (var i = 0; i < _photos.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: FutureBuilder<Uint8List>(
+                              future: _photos[i].readAsBytes(),
+                              builder: (_, snap) => snap.hasData
+                                  ? Image.memory(snap.data!, width: 64, height: 64, fit: BoxFit.cover)
+                                  : const SizedBox(width: 64, height: 64),
+                            ),
+                          ),
+                        ),
+                      if (_photos.length < 5)
+                        GestureDetector(
+                          onTap: _pickPhotos,
+                          child: Container(
+                            width: 64,
+                            height: 64,
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(Icons.add_photo_alternate_outlined, color: AppColors.primary),
+                          ),
+                        ),
+                    ],
                   ),
-                if (_photos.length < 5)
-                  GestureDetector(
-                    onTap: _pickPhotos,
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(Icons.add_photo_alternate_outlined, color: AppColors.primary),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          GreenButton(
-            onPressed: _sending ? null : _send,
-            height: 50,
-            child: _sending
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : const Text('Отправить отзыв'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 140,
+                child: GreenButton(
+                  onPressed: _sending ? null : _send,
+                  height: 64,
+                  child: _sending
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Text('Отправить отзыв', textAlign: TextAlign.center),
+                ),
+              ),
+            ],
           ),
         ],
       ),

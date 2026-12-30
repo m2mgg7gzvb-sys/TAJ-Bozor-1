@@ -1317,8 +1317,10 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
     try {
-      final dir = await getTemporaryDirectory();
-      final path = '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      // В вебе временной папки нет: запись сохраняется в память браузера, путь не нужен
+      final path = kIsWeb
+          ? ''
+          : '${(await getTemporaryDirectory()).path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
       await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: path);
     } catch (_) {
       _snack(tr('Не удалось начать запись', 'Сабти овоз оғоз нашуд'));
