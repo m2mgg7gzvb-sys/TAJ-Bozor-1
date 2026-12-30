@@ -598,7 +598,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _loadConv();
     if (!widget.joinMode) _loadPrefs();
     _ctrl.addListener(_onInputChanged);
-    _presenceTimer = Timer.periodic(const Duration(seconds: 5), (_) => _loadPresence());
+    _presenceTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadPresence());
     _startPeerChannel();
   }
 
@@ -840,8 +840,6 @@ class _ChatScreenState extends State<ChatScreen> {
       if (online) _peerLeftAt = null;
       _peerOnline = online;
     });
-    // Сразу подтягиваем время последнего входа, не дожидаясь таймера
-    _loadPresence();
   }
 
   void _sendActivity(String state) {
