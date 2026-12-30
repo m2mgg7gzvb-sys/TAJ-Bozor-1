@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'theme.dart';
@@ -64,36 +65,110 @@ class _ChatImageState extends State<ChatImage> {
     }
   }
 
+  /// Открывает фото на весь экран поверх чата. Закрытие: X, Escape или нажатие вне фото.
+  void _openViewer(String url) {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierColor: Colors.black87,
+        transitionDuration: const Duration(milliseconds: 220),
+        reverseTransitionDuration: const Duration(milliseconds: 180),
+        pageBuilder: (_, __, ___) => _ImageViewer(url: url),
+        transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Фото показываются в натуральных пропорциях, почти во всю ширину пузыря (как в Telegram).
-    // Заглушка занимает то же место, пока картинка грузится.
-    // Как в примере: фото занимает примерно 60% ширины экрана, по высоте до половины экрана
-    final size = MediaQuery.sizeOf(context);
-    final maxW = (size.width * 0.6).clamp(200.0, 320.0);
-    final maxH = (size.height * 0.5).clamp(320.0, 560.0);
+    // Как в Instagram Direct: компактное фото, пропорции сохраняются, углы скруглённые.
+    const maxW = 270.0;
+    const maxH = 340.0;
+    const placeholderH = 200.0;
     final placeholder = Container(
       width: maxW,
-      height: maxW * 0.75,
-      color: AppColors.muted.withValues(alpha: 0.12),
+      height: placeholderH,
+      decoration: BoxDecoration(
+        color: AppColors.muted.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
     );
     final failed = SizedBox(
       width: maxW,
-      height: maxW * 0.75,
+      height: placeholderH,
       child: Center(child: Text('Не удалось загрузить фото', style: TextStyle(color: AppColors.muted))),
     );
     if (_failed) return failed;
-    if (_url == null) return placeholder;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxW, maxHeight: maxH),
-        child: Image.network(
-          _url!,
-          width: maxW,
-          fit: BoxFit.contain,
-          loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
-          errorBuilder: (_, __, ___) => failed,
+    final url = _url;
+    if (url == null) return placeholder;
+    return GestureDetector(
+      onTap: () => _openViewer(url),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: maxW, maxHeight: maxH),
+          child: Image.network(
+            url,
+            fit: BoxFit.contain,
+            loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
+            errorBuilder: (_, __, ___) => failed,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Полноэкранный просмотр фото: zoom двумя пальцами, закрытие по X, Escape и нажатию вне фото.
+class _ImageViewer extends StatelessWidget {
+  const _ImageViewer({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+          Navigator.of(context).maybePop();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              // Нажатие на пустое место закрывает просмотр; на фото не реагирует.
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+              Center(
+                child: InteractiveViewer(
+                  minScale: 1,
+                  maxScale: 4,
+                  child: GestureDetector(
+                    onTap: () {},
+                    child: Image.network(url, fit: BoxFit.contain),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton(
+                  tooltip: 'Закрыть',
+                  icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

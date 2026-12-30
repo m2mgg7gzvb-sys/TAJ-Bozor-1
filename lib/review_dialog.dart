@@ -156,11 +156,19 @@ class _ReviewSheetState extends State<_ReviewSheet> {
         await _db.from('reviews').update({'photos': paths}).eq('id', reviewId);
       }
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
+      // 42501 — база отказала по правам: нет переписки с продавцом, где он ответил.
+      final denied = e is PostgrestException && (e.code == '42501' || e.code == 'PGRST301');
       showTajToast(
-        const SnackBar(content: Text('Не удалось отправить отзыв')),
+        SnackBar(
+          content: Text(
+            denied
+                ? 'Отзыв можно оставить только после переписки с продавцом по объявлению, где он ответил'
+                : 'Не удалось отправить отзыв. Проверьте интернет и попробуйте ещё раз',
+          ),
+        ),
       );
     }
   }

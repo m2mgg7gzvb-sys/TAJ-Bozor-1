@@ -48,7 +48,8 @@ Future<String> findOrCreateConversation({required String kind, String? listingId
     if (sellerId != null) query = query.eq('seller_id', sellerId);
   } else if (sellerId != null) {
     // Личная переписка одна на пару: ищем её в обе стороны (кто первым написал).
-    query = query.or(
+    // Только переписки без объявления, иначе откроется чат с каким-то объявлением.
+    query = query.isFilter('listing_id', null).or(
       'and(buyer_id.eq.$me,seller_id.eq.$sellerId),and(buyer_id.eq.$sellerId,seller_id.eq.$me)',
     );
   } else {
@@ -279,6 +280,7 @@ class _ChatScreenState extends State<ChatScreen> {
   DateTime? _peerLeftAt;
   String? _peerAction; // 'typing' | 'recording'
   Map<String, dynamic>? _replyTo; // сообщение, на которое отвечаем
+  final _inputFocus = FocusNode(); // поле ввода: при ответе сразу открывает клавиатуру
 
   void _startStream() {
     _stream = Supabase.instance.client
@@ -598,7 +600,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _loadConv();
     if (!widget.joinMode) _loadPrefs();
     _ctrl.addListener(_onInputChanged);
-    _presenceTimer = Timer.periodic(const Duration(seconds: 30), (_) => _loadPresence());
+    _presenceTimer = Timer.periodic(const Duration(seconds: 5), (_) => _loadPresence());
     _startPeerChannel();
   }
 
@@ -639,6 +641,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _peerActionTimer?.cancel();
     _recActivityTimer?.cancel();
     _peerCh?.unsubscribe();
+    _inputFocus.dispose();
     _ctrl.dispose();
     _recTimer?.cancel();
     _recorder.dispose();
@@ -898,16 +901,6 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  /// Ширина имени и статуса в шапке: минус аватар и реально показанные иконки справа
-  double _titleMaxWidth(BuildContext context) {
-    final icons = (_peerContacts?.whatsappUri != null ? 1 : 0) +
-        (_peerContacts?.telegramUri != null ? 1 : 0) +
-        ((_conv != null && _conv!['kind'] != 'support') ? 1 : 0) +
-        (_hasChatMenu ? 1 : 0);
-    final leading = _otherId == null ? 56.0 : 92.0;
-    return (MediaQuery.sizeOf(context).width - leading - icons * 44 - 12).clamp(120.0, 1000.0);
-  }
-
   Widget? _statusWidget() {
     if (_otherId == null) return null;
     const base = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
@@ -1059,7 +1052,10 @@ class _ChatScreenState extends State<ChatScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(tr('Ответ', 'Ҷавоб'),
+                Text(
+                    r['sender_id'] == _me
+                        ? tr('Ответ себе', 'Ба худ ҷавоб')
+                        : tr('Ответ', 'Ҷавоб'),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.primary)),
                 Text(
                   _snippetOf(r),
@@ -1282,6 +1278,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mounted) {
       setState(() {
         _recording = false;
+        _locked = false;
+        _recPaused = false;
         _recElapsed = Duration.zero;
       });
     }
@@ -1289,6 +1287,12 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool _holdActive = false; // палец ещё на кнопке микрофона
   bool _holdCancelled = false; // палец ушёл влево: запись отменяется
+  bool _locked = false; // запись зафиксирована сдвигом вверх: палец можно отпустить
+  bool _recPaused = false; // на паузе (только в режиме блокировки)
+  double _recDy = 0; // насколько палец сдвинут вверх, для подсказки с замком
+
+  static const _lockDistance = 70.0; // сдвиг вверх, после которого запись блокируется
+  static const _cancelDistance = 90.0; // сдвиг влево, после которого запись отменяется
 
   /// Удержание микрофона: запись идёт, пока палец на кнопке.
   Future<void> _onHoldStart() async {
@@ -1297,18 +1301,55 @@ class _ChatScreenState extends State<ChatScreen> {
     await _startRecording();
   }
 
-  /// Палец отпущен: запись уходит в чат, если её не отменили сдвигом влево.
+  /// Палец отпущен: без блокировки запись уходит в чат (если её не отменили сдвигом влево).
+  /// С блокировкой запись продолжается, пока её не отправят или не отменят кнопками.
   void _onHoldEnd() {
-    final cancelled = _holdCancelled;
     _holdActive = false;
+    if (_locked) return;
+    final cancelled = _holdCancelled;
     if (!cancelled && _recording) _finishRecording(send: true);
   }
 
-  /// Сдвиг пальца влево при удержании: больше 90 px — отмена записи.
-  void _onHoldMove(double dx) {
-    if (_holdCancelled || dx > -90) return;
+  /// Движение пальца при удержании: вверх — блокировка, влево больше 90 px — отмена.
+  void _onHoldMove(double dx, double dy) {
+    if (!_recording) return;
+    if (!_locked) {
+      if (dy < -_lockDistance) {
+        setState(() {
+          _locked = true;
+          _recDy = 0;
+        });
+        return;
+      }
+      if ((dy - _recDy).abs() > 2) setState(() => _recDy = dy.clamp(-_lockDistance, 0.0).toDouble());
+    }
+    if (_locked || _holdCancelled || dx > -_cancelDistance) return;
     _holdCancelled = true;
-    if (_recording) _finishRecording(send: false);
+    _finishRecording(send: false);
+  }
+
+  void _startTimer() {
+    _recTimer?.cancel();
+    _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _recElapsed += const Duration(seconds: 1));
+    });
+  }
+
+  /// Пауза и продолжение записи в режиме блокировки.
+  Future<void> _togglePause() async {
+    if (!_recording || !_locked) return;
+    try {
+      if (_recPaused) {
+        await _recorder.resume();
+        _startTimer();
+      } else {
+        await _recorder.pause();
+        _recTimer?.cancel();
+      }
+      if (mounted) setState(() => _recPaused = !_recPaused);
+    } catch (_) {
+      _snack(tr('Не удалось поставить запись на паузу', 'Сабти овоз таваққуф нашуд'));
+    }
   }
 
   Future<void> _startRecording() async {
@@ -1328,10 +1369,10 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
     _recElapsed = Duration.zero;
-    _recTimer?.cancel();
-    _recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _recElapsed += const Duration(seconds: 1));
-    });
+    _locked = false;
+    _recPaused = false;
+    _recDy = 0;
+    _startTimer();
     setState(() => _recording = true);
     _sendActivity('recording');
     _recActivityTimer?.cancel();
@@ -1353,6 +1394,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mounted) {
       setState(() {
         _recording = false;
+        _locked = false;
+        _recPaused = false;
         _recElapsed = Duration.zero;
       });
     }
@@ -1516,9 +1559,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ],
               ),
-        title: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: _titleMaxWidth(context)),
-          child: GestureDetector(
+        title: GestureDetector(
           behavior: HitTestBehavior.opaque,
           // Нажатие на имя открывает профиль собеседника.
           onTap: _otherId == null ? null : () => _openProfile(_otherId!),
@@ -1549,7 +1590,6 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
             ],
           ),
-        ),
         ),
         // Полоса объявления под шапкой: название и цена. Нажатие открывает объявление.
         bottom: _listing == null
@@ -1902,8 +1942,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     );
                     final bubble = _SwipeReply(
-                      // Свайп сообщения вправо — ответить на него
-                      onReply: () => setState(() => _replyTo = m),
+                      // Свайп сообщения влево — ответить на него
+                      onReply: () {
+                        setState(() => _replyTo = m);
+                        _inputFocus.requestFocus();
+                      },
                       child: bubbleBox,
                     );
                     final day = _tajikDay(m['created_at'] as String?);
@@ -1974,7 +2017,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
           if (_showRole) _quickReplies(),
-          if (_replyTo != null) _replyBar(),
+          if (_replyTo != null) _SlideUpIn(child: _replyBar()),
           SafeArea(
             top: false,
             child: Padding(
@@ -1993,8 +2036,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   ],
                   Expanded(
                     child: _recording
-                        ? _RecordingBar(elapsed: _recElapsed, onCancel: _cancelRecord)
-                        : _GlowInput(controller: _ctrl),
+                        ? _RecordingBar(
+                            elapsed: _recElapsed,
+                            onCancel: _cancelRecord,
+                            locked: _locked,
+                            paused: _recPaused,
+                            onTogglePause: _togglePause,
+                          )
+                        : _GlowInput(controller: _ctrl, focusNode: _inputFocus),
                   ),
                   const SizedBox(width: 8),
                   ValueListenableBuilder<TextEditingValue>(
@@ -2019,12 +2068,41 @@ class _ChatScreenState extends State<ChatScreen> {
                         );
                       }
                       // Жесты держим на одном месте, чтобы удержание не сбрасывалось при смене кнопки
+                      // Замок над микрофоном: подсказка, что палец тянут вверх для блокировки
+                      final showLock = _recording && !_locked;
+                      final lockOpacity = (-_recDy / _lockDistance).clamp(0.2, 1.0).toDouble();
                       return GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onLongPressStart: (hasText || _sending || _recording) ? null : (_) => _onHoldStart(),
-                        onLongPressMoveUpdate: (d) => _onHoldMove(d.offsetFromOrigin.dx),
+                        onLongPressMoveUpdate: (d) => _onHoldMove(d.offsetFromOrigin.dx, d.offsetFromOrigin.dy),
                         onLongPressEnd: (_) => _onHoldEnd(),
-                        child: button,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
+                          children: [
+                            button,
+                            if (showLock)
+                              Positioned(
+                                bottom: 56,
+                                child: Opacity(
+                                  opacity: lockOpacity,
+                                  child: Container(
+                                    width: 40,
+                                    height: 64,
+                                    decoration: _raised(color: _theirBubble, radius: 20),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.lock_outline_rounded, color: AppColors.primary, size: 20),
+                                        const SizedBox(height: 2),
+                                        Icon(Icons.keyboard_arrow_up_rounded, color: AppColors.primary, size: 20),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -2085,16 +2163,18 @@ class _Appear extends StatelessWidget {
 
 /// Поле ввода-капсула. Когда в него нажали, по краю бежит переливающаяся подсветка.
 class _GlowInput extends StatefulWidget {
-  const _GlowInput({required this.controller});
+  const _GlowInput({required this.controller, this.focusNode});
 
   final TextEditingController controller;
+  // Фокус можно задать снаружи, чтобы открыть клавиатуру при ответе на сообщение
+  final FocusNode? focusNode;
 
   @override
   State<_GlowInput> createState() => _GlowInputState();
 }
 
 class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMixin {
-  final _focus = FocusNode();
+  late final FocusNode _focus = widget.focusNode ?? FocusNode();
   late final AnimationController _glow =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
 
@@ -2108,7 +2188,8 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
 
   @override
   void dispose() {
-    _focus.dispose();
+    // Свой фокус освобождаем здесь; переданный снаружи освобождает владелец
+    if (widget.focusNode == null) _focus.dispose();
     _glow.dispose();
     super.dispose();
   }
@@ -2177,10 +2258,19 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
 
 /// Строка записи: мигающая красная точка, таймер и «‹ Отмена».
 class _RecordingBar extends StatelessWidget {
-  const _RecordingBar({required this.elapsed, required this.onCancel});
+  const _RecordingBar({
+    required this.elapsed,
+    required this.onCancel,
+    this.locked = false,
+    this.paused = false,
+    this.onTogglePause,
+  });
 
   final Duration elapsed;
   final Future<void> Function() onCancel;
+  final bool locked; // запись зафиксирована: показываем паузу
+  final bool paused;
+  final Future<void> Function()? onTogglePause;
 
   @override
   Widget build(BuildContext context) {
@@ -2192,7 +2282,10 @@ class _RecordingBar extends StatelessWidget {
       decoration: _raised(color: _theirBubble, radius: 24),
       child: Row(
         children: [
-          const _BlinkDot(),
+          if (paused)
+            Icon(Icons.pause_rounded, color: AppColors.muted, size: 16)
+          else
+            const _BlinkDot(),
           const SizedBox(width: 8),
           Text(
             '$m:$s',
@@ -2203,6 +2296,16 @@ class _RecordingBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          if (locked && onTogglePause != null)
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              tooltip: paused ? tr('Продолжить', 'Идома додан') : tr('Пауза', 'Таваққуф'),
+              onPressed: () => onTogglePause!(),
+              icon: Icon(
+                paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                color: AppColors.primary,
+              ),
+            ),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => onCancel(),
@@ -2533,32 +2636,57 @@ class _SwipeReply extends StatefulWidget {
   State<_SwipeReply> createState() => _SwipeReplyState();
 }
 
-class _SwipeReplyState extends State<_SwipeReply> {
-  static const _maxShift = 80.0;
-  static const _trigger = 60.0;
-  double _dx = 0;
+/// Выезд панели снизу: появляется плавно, поле ввода едет вверх вместе с ней.
+class _SlideUpIn extends StatelessWidget {
+  const _SlideUpIn({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final progress = (_dx / _trigger).clamp(0.0, 1.0);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      builder: (context, v, child) => ClipRect(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          heightFactor: v,
+          child: Opacity(opacity: v, child: child),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _SwipeReplyState extends State<_SwipeReply> {
+  // Свайп влево: сообщение сдвигается влево, значок ответа появляется справа
+  static const _maxShift = 80.0;
+  static const _trigger = 60.0;
+  double _dx = 0; // отрицательное значение — сдвиг влево
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = (-_dx / _trigger).clamp(0.0, 1.0).toDouble();
     return Stack(
-      alignment: Alignment.centerLeft,
+      alignment: Alignment.centerRight,
       children: [
         // Значок ответа появляется по мере сдвига
         Opacity(
           opacity: progress,
           child: Padding(
-            padding: const EdgeInsets.only(left: 4),
+            padding: const EdgeInsets.only(right: 4),
             child: Icon(Icons.reply_rounded, color: AppColors.primary, size: 22),
           ),
         ),
         GestureDetector(
           behavior: HitTestBehavior.translucent,
           onHorizontalDragUpdate: (d) {
-            setState(() => _dx = (_dx + d.delta.dx).clamp(0.0, _maxShift));
+            setState(() => _dx = (_dx + d.delta.dx).clamp(-_maxShift, 0.0).toDouble());
           },
           onHorizontalDragEnd: (_) {
-            if (_dx >= _trigger) widget.onReply();
+            if (-_dx >= _trigger) widget.onReply();
             setState(() => _dx = 0);
           },
           onHorizontalDragCancel: () => setState(() => _dx = 0),

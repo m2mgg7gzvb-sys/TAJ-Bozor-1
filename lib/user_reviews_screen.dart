@@ -81,6 +81,40 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
 
   String get _me => _db.auth.currentUser?.id ?? '';
 
+  // Писать отзыв может только тот, кто переписывался с продавцом и кому он отвечал.
+  // Это то же условие, что проверяет база при сохранении отзыва.
+  bool _eligible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkEligibility();
+  }
+
+  Future<void> _checkEligibility() async {
+    final me = _me;
+    if (widget.byAuthor || me.isEmpty || me == widget.userId) return;
+    try {
+      final convs = List<Map<String, dynamic>>.from(await _db
+          .from('conversations')
+          .select('id')
+          .eq('kind', 'listing')
+          .eq('buyer_id', me)
+          .eq('seller_id', widget.userId));
+      if (convs.isEmpty) return;
+      final ids = convs.map((c) => c['id'] as String).toList();
+      final msgs = await _db
+          .from('messages')
+          .select('id')
+          .inFilter('conversation_id', ids)
+          .eq('sender_id', widget.userId)
+          .limit(1);
+      if (mounted) setState(() => _eligible = msgs.isNotEmpty);
+    } catch (_) {
+      // Без проверки кнопка просто не показывается
+    }
+  }
+
   Future<List<_Review>> _load() async {
     final rows = List<Map<String, dynamic>>.from(await _db
         .from('reviews')
@@ -319,7 +353,7 @@ class _UserReviewsScreenState extends State<UserReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final canWrite = !widget.byAuthor && _me.isNotEmpty && _me != widget.userId;
+    final canWrite = !widget.byAuthor && _me.isNotEmpty && _me != widget.userId && _eligible;
     final isOwner = !widget.byAuthor && _me.isNotEmpty && _me == widget.userId;
     return Scaffold(
       backgroundColor: AppColors.background,
