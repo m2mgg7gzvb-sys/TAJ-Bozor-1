@@ -644,6 +644,8 @@ class _ChatScreenState extends State<ChatScreen> {
     _inputFocus.dispose();
     _ctrl.dispose();
     _recTimer?.cancel();
+    _ampTimer?.cancel();
+    _levels.dispose();
     _recorder.dispose();
     super.dispose();
   }
@@ -1210,6 +1212,26 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _recording = false;
   Timer? _recTimer;
   Duration _recElapsed = Duration.zero;
+  // Живая волна записи: уровни громкости, которые приходят каждые 120 мс
+  Timer? _ampTimer;
+  final ValueNotifier<List<double>> _levels = ValueNotifier<List<double>>(const []);
+  static const _levelCount = 60;
+
+  void _startAmplitude() {
+    _ampTimer?.cancel();
+    _levels.value = const [];
+    _ampTimer = Timer.periodic(const Duration(milliseconds: 120), (_) async {
+      if (!_recording || _recPaused) return;
+      double level = 0.12;
+      try {
+        final amp = await _recorder.getAmplitude();
+        level = ((amp.current + 50) / 50).clamp(0.08, 1.0).toDouble();
+      } catch (_) {}
+      if (!mounted || !_recording) return;
+      final next = [..._levels.value, level];
+      _levels.value = next.length > _levelCount ? next.sublist(next.length - _levelCount) : next;
+    });
+  }
 
   void _snack(String text) {
     if (mounted) showTajToast(SnackBar(content: Text(text)));
@@ -1276,6 +1298,7 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Отмена записи: запись останавливается и не отправляется.
   Future<void> _cancelRecord() async {
     _recTimer?.cancel();
+    _ampTimer?.cancel();
     _recActivityTimer?.cancel();
     _sendActivity('idle');
     try {
@@ -1296,6 +1319,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _locked = false; // запись зафиксирована сдвигом вверх: палец можно отпустить
   bool _recPaused = false; // на паузе (только в режиме блокировки)
   double _recDy = 0; // насколько палец сдвинут вверх, для подсказки с замком
+  double _recDx = 0; // насколько палец сдвинут влево, для подсказки «Влево — отмена»
 
   static const _lockDistance = 70.0; // сдвиг вверх, после которого запись блокируется
   static const _cancelDistance = 90.0; // сдвиг влево, после которого запись отменяется
@@ -1327,7 +1351,14 @@ class _ChatScreenState extends State<ChatScreen> {
         });
         return;
       }
-      if ((dy - _recDy).abs() > 2) setState(() => _recDy = dy.clamp(-_lockDistance, 0.0).toDouble());
+      final nextDy = dy.clamp(-_lockDistance, 0.0).toDouble();
+      final nextDx = dx.clamp(-_cancelDistance, 0.0).toDouble();
+      if ((nextDy - _recDy).abs() > 2 || (nextDx - _recDx).abs() > 2) {
+        setState(() {
+          _recDy = nextDy;
+          _recDx = nextDx;
+        });
+      }
     }
     if (_locked || _holdCancelled || dx > -_cancelDistance) return;
     _holdCancelled = true;
@@ -1378,7 +1409,9 @@ class _ChatScreenState extends State<ChatScreen> {
     _locked = false;
     _recPaused = false;
     _recDy = 0;
+    _recDx = 0;
     _startTimer();
+    _startAmplitude();
     setState(() => _recording = true);
     _sendActivity('recording');
     _recActivityTimer?.cancel();
@@ -1391,6 +1424,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _finishRecording({required bool send}) async {
     if (!_recording) return;
     _recTimer?.cancel();
+    _ampTimer?.cancel();
     _recActivityTimer?.cancel();
     _sendActivity('idle');
     String? recordedUrl;
@@ -2042,15 +2076,42 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ],
                   Expanded(
-                    child: _recording
-                        ? _RecordingBar(
-                            elapsed: _recElapsed,
-                            onCancel: _cancelRecord,
-                            locked: _locked,
-                            paused: _recPaused,
-                            onTogglePause: _togglePause,
-                          )
-                        : _GlowInput(controller: _ctrl, focusNode: _inputFocus),
+                    // Поле ввода и панель записи меняются местами: панель выезжает справа, поле уходит влево
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, anim) {
+                        final isRec = child.key == const ValueKey('rec-bar');
+                        final leaving = anim.status == AnimationStatus.reverse;
+                        // Панель записи входит справа и уезжает влево (в том числе при отмене)
+                        final begin = isRec
+                            ? (leaving ? Offset.zero : const Offset(0.35, 0))
+                            : (leaving ? Offset.zero : const Offset(-0.35, 0));
+                        final end = isRec
+                            ? (leaving ? const Offset(-0.35, 0) : Offset.zero)
+                            : (leaving ? const Offset(-0.35, 0) : Offset.zero);
+                        return FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(begin: begin, end: end).animate(anim),
+                            child: child,
+                          ),
+                        );
+                      },
+                      child: _recording
+                          ? _RecordingBar(
+                              key: const ValueKey('rec-bar'),
+                              elapsed: _recElapsed,
+                              levels: _levels,
+                              onCancel: _cancelRecord,
+                              locked: _locked,
+                              paused: _recPaused,
+                              cancelProgress: (-_recDx / _cancelDistance).clamp(0.0, 1.0).toDouble(),
+                              onTogglePause: _togglePause,
+                            )
+                          : _GlowInput(key: const ValueKey('input'), controller: _ctrl, focusNode: _inputFocus),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   ValueListenableBuilder<TextEditingValue>(
@@ -2059,7 +2120,10 @@ class _ChatScreenState extends State<ChatScreen> {
                       final hasText = value.text.trim().isNotEmpty;
                       Widget button;
                       if (_recording) {
-                        button = _PulseSendButton(onPressed: _sending ? null : () => _finishRecording(send: true));
+                        // Удержание: пульсирующий микрофон. После блокировки — кнопка отправки
+                        button = _locked
+                            ? _PulseSendButton(onPressed: _sending ? null : () => _finishRecording(send: true))
+                            : const _PulseSendButton(icon: Icons.mic_rounded, onPressed: null);
                       } else if (hasText) {
                         button = IconButton.filled(
                           onPressed: _sending ? null : _send,
@@ -2192,7 +2256,7 @@ class _Appear extends StatelessWidget {
 
 /// Поле ввода-капсула. Когда в него нажали, по краю бежит переливающаяся подсветка.
 class _GlowInput extends StatefulWidget {
-  const _GlowInput({required this.controller, this.focusNode});
+  const _GlowInput({super.key, required this.controller, this.focusNode});
 
   final TextEditingController controller;
   // Фокус можно задать снаружи, чтобы открыть клавиатуру при ответе на сообщение
@@ -2288,17 +2352,22 @@ class _GlowInputState extends State<_GlowInput> with SingleTickerProviderStateMi
 /// Строка записи: мигающая красная точка, таймер и «‹ Отмена».
 class _RecordingBar extends StatelessWidget {
   const _RecordingBar({
+    super.key,
     required this.elapsed,
     required this.onCancel,
+    required this.levels,
     this.locked = false,
     this.paused = false,
+    this.cancelProgress = 0,
     this.onTogglePause,
   });
 
   final Duration elapsed;
   final Future<void> Function() onCancel;
-  final bool locked; // запись зафиксирована: показываем паузу
+  final ValueListenable<List<double>> levels; // живая волна записи
+  final bool locked; // запись зафиксирована: показываем паузу и «Отмена»
   final bool paused;
+  final double cancelProgress; // 0..1: насколько палец уведён влево
   final Future<void> Function()? onTogglePause;
 
   @override
@@ -2307,7 +2376,7 @@ class _RecordingBar extends StatelessWidget {
     final s = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
     return Container(
       height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: _raised(color: _theirBubble, radius: 24),
       child: Row(
         children: [
@@ -2321,10 +2390,17 @@ class _RecordingBar extends StatelessWidget {
             style: TextStyle(
               color: AppColors.ink,
               fontWeight: FontWeight.w700,
-              fontFeatures: [FontFeature.tabularFigures()],
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ValueListenableBuilder<List<double>>(
+              valueListenable: levels,
+              builder: (_, v, __) => _LevelBars(levels: v, paused: paused),
+            ),
+          ),
+          const SizedBox(width: 6),
           if (locked && onTogglePause != null)
             IconButton(
               visualDensity: VisualDensity.compact,
@@ -2335,19 +2411,73 @@ class _RecordingBar extends StatelessWidget {
                 color: AppColors.primary,
               ),
             ),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onCancel(),
+          if (locked)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onCancel(),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.chevron_left_rounded, color: AppColors.ruby, size: 20),
+                  Text(tr('Отмена', 'Бекор кардан'), style: TextStyle(color: AppColors.ruby, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            )
+          else
+            // Пока палец на кнопке: подсказка, куда тянуть для отмены; краснеет по мере движения
+            Opacity(
+              opacity: 0.55 + 0.45 * cancelProgress,
+              child: Text(
+                tr('‹ Влево — отмена', '‹ Ба чап — бекор'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Color.lerp(AppColors.muted, AppColors.ruby, cancelProgress),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Столбики живой волны: новые справа, старые уезжают влево.
+class _LevelBars extends StatelessWidget {
+  const _LevelBars({required this.levels, required this.paused});
+
+  final List<double> levels;
+  final bool paused;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final fit = (c.maxWidth / 4).floor().clamp(0, 1000).toInt();
+        final shown = levels.length > fit ? levels.sublist(levels.length - fit) : levels;
+        return SizedBox(
+          height: 26,
+          child: ClipRect(
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Icon(Icons.chevron_left_rounded, color: AppColors.ruby, size: 20),
-                Text(tr('Отмена', 'Бекор кардан'), style: TextStyle(color: AppColors.ruby, fontWeight: FontWeight.w600)),
+                for (final v in shown)
+                  Container(
+                    width: 2.5,
+                    height: 4 + 20 * v,
+                    margin: const EdgeInsets.symmetric(horizontal: 0.75),
+                    decoration: BoxDecoration(
+                      color: paused ? AppColors.muted : AppColors.primary.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -2385,8 +2515,9 @@ class _BlinkDotState extends State<_BlinkDot> with SingleTickerProviderStateMixi
 
 /// Большая синяя кнопка отправки записи с пульсирующими кругами.
 class _PulseSendButton extends StatefulWidget {
-  const _PulseSendButton({required this.onPressed});
+  const _PulseSendButton({this.icon = Icons.arrow_upward_rounded, required this.onPressed});
 
+  final IconData icon; // микрофон при удержании, стрелка отправки после блокировки
   final VoidCallback? onPressed;
 
   @override
@@ -2438,7 +2569,7 @@ class _PulseSendButtonState extends State<_PulseSendButton> with SingleTickerPro
                   BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4)),
                 ],
               ),
-              child: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 26),
+              child: Icon(widget.icon, color: Colors.white, size: 26),
             ),
           ),
         ],

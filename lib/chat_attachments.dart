@@ -28,6 +28,7 @@ class _ChatAudioTileState extends State<ChatAudioTile> {
   Duration _dur = Duration.zero;
   late final List<double> _bars = _makeBars(widget.path);
   Future<String>? _urlFuture; // подписанная ссылка: запрашивается заранее и кэшируется
+  double? _dragFrac; // позиция, куда тянут пальцем по волне (null — не тянут)
 
   /// Высоты столбиков волны: одинаковые для одного и того же файла.
   static List<double> _makeBars(String seed) {
@@ -86,6 +87,7 @@ class _ChatAudioTileState extends State<ChatAudioTile> {
 
   Future<void> _seek(double fraction) async {
     if (_dur.inMilliseconds == 0) return;
+    if (mounted) setState(() => _pos = Duration(milliseconds: (_dur.inMilliseconds * fraction).round()));
     await _player.seek(Duration(milliseconds: (_dur.inMilliseconds * fraction).round()));
   }
 
@@ -98,10 +100,13 @@ class _ChatAudioTileState extends State<ChatAudioTile> {
   @override
   Widget build(BuildContext context) {
     final accent = widget.mine ? AppColors.deep : AppColors.primary;
-    final progress = _dur.inMilliseconds == 0
+    final base = _dur.inMilliseconds == 0
         ? 0.0
-        : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0);
-    final shown = (_playing || _pos > Duration.zero) ? _pos : _dur;
+        : (_pos.inMilliseconds / _dur.inMilliseconds).clamp(0.0, 1.0).toDouble();
+    final progress = _dragFrac ?? base;
+    final shown = _dragFrac != null
+        ? Duration(milliseconds: (_dur.inMilliseconds * _dragFrac!).round())
+        : ((_playing || _pos > Duration.zero) ? _pos : _dur);
     return SizedBox(
       width: 220,
       child: Row(
@@ -135,7 +140,18 @@ class _ChatAudioTileState extends State<ChatAudioTile> {
                 LayoutBuilder(
                   builder: (context, c) => GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) => _seek((d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0)),
+                    // Тап или протяжка по волне: перематываем, ползунок идёт за пальцем
+                    onTapDown: (d) => _seek((d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0).toDouble()),
+                    onHorizontalDragStart: (d) =>
+                        setState(() => _dragFrac = (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0).toDouble()),
+                    onHorizontalDragUpdate: (d) =>
+                        setState(() => _dragFrac = (d.localPosition.dx / c.maxWidth).clamp(0.0, 1.0).toDouble()),
+                    onHorizontalDragEnd: (_) {
+                      final f = _dragFrac;
+                      setState(() => _dragFrac = null);
+                      if (f != null) _seek(f);
+                    },
+                    onHorizontalDragCancel: () => setState(() => _dragFrac = null),
                     child: SizedBox(
                       height: 26,
                       child: Row(
