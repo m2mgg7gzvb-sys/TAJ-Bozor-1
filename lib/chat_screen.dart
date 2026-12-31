@@ -1576,7 +1576,7 @@ class _ChatScreenState extends State<ChatScreen> {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        leadingWidth: _otherId == null ? null : 92,
+        leadingWidth: _otherId == null ? null : 84,
         // Имя и время ближе к аватарке
         titleSpacing: 4,
         leading: _otherId == null
@@ -1701,16 +1701,18 @@ class _ChatScreenState extends State<ChatScreen> {
             IconButton(
               tooltip: tr('Написать в WhatsApp', 'Навиштан дар WhatsApp'),
               visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              icon: Image.asset('assets/icons/whatsapp_logo.png', width: 26, height: 26),
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: const EdgeInsets.all(4),
+              icon: Image.asset('assets/icons/whatsapp_logo.png', width: 24, height: 24),
               onPressed: () => _openMessenger(_peerContacts!.whatsappUri, 'WhatsApp'),
             ),
           if (_peerContacts?.telegramUri != null)
             IconButton(
               tooltip: tr('Написать в Telegram', 'Навиштан дар Telegram'),
               visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              icon: Image.asset('assets/icons/telegram_logo.png', width: 26, height: 26),
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: const EdgeInsets.all(4),
+              icon: Image.asset('assets/icons/telegram_logo.png', width: 24, height: 24),
               onPressed: () => _openMessenger(
                 _peerContacts!.telegramUri,
                 'Telegram',
@@ -1720,7 +1722,9 @@ class _ChatScreenState extends State<ChatScreen> {
           if (_conv != null && _conv!['kind'] != 'support')
             IconButton(
               tooltip: tr('Позвонить', 'Занг задан'),
-              icon: const Icon(Icons.call_rounded),
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: const EdgeInsets.all(4),
+              icon: const Icon(Icons.call_rounded, size: 22),
               onPressed: () => showCallOptionsSheet(
                 context,
                 onInternet: _callInternet,
@@ -1731,7 +1735,9 @@ class _ChatScreenState extends State<ChatScreen> {
             Builder(
               builder: (btnContext) => IconButton(
                 tooltip: '',
-                icon: const Icon(Icons.more_vert_rounded),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                padding: const EdgeInsets.all(4),
+                icon: const Icon(Icons.more_vert_rounded, size: 22),
                 onPressed: () async {
                   final v = await showGlassMenu<String>(
                     anchor: btnContext,
