@@ -2540,6 +2540,18 @@ class _PulseSendButtonState extends State<_PulseSendButton> with SingleTickerPro
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat();
 
+  /// Одна волна: растёт и плотнее зелёного в начале, к концу затухает.
+  Widget _waveRing(double p) {
+    return Container(
+      width: 46 + 18 * p,
+      height: 46 + 18 * p,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.primary.withValues(alpha: 0.55 * (1 - p)),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _c.dispose();
@@ -2554,15 +2566,12 @@ class _PulseSendButtonState extends State<_PulseSendButton> with SingleTickerPro
       child: Stack(
         alignment: Alignment.center,
         children: [
+          // Две волны, сдвинутые по фазе: расходятся от кнопки
           AnimatedBuilder(
             animation: _c,
-            builder: (_, __) => Container(
-              width: 46 + 14 * _c.value,
-              height: 46 + 14 * _c.value,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.primary.withValues(alpha: 0.28 * (1 - _c.value)),
-              ),
+            builder: (_, __) => Stack(
+              alignment: Alignment.center,
+              children: [_waveRing(_c.value), _waveRing((_c.value + 0.5) % 1.0)],
             ),
           ),
           GestureDetector(
