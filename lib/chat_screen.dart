@@ -942,9 +942,9 @@ class _ChatScreenState extends State<ChatScreen> {
           overflow: TextOverflow.ellipsis,
           style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
     }
-    return Text(_lastSeenText(seen),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+    // Время захода: едет, только если не влезает между аватаром и значками
+    return _MarqueeText(
+        text: _lastSeenText(seen),
         style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
@@ -1603,18 +1603,20 @@ class _ChatScreenState extends State<ChatScreen> {
           behavior: HitTestBehavior.opaque,
           // Нажатие на имя открывает профиль собеседника.
           onTap: _otherId == null ? null : () => _openProfile(_otherId!),
-          child: Column(
+          // Справа оставляем отступ до значков WhatsApp и Telegram: текст до них не доходит
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                (_otherId != null &&
+              // Имя едет, только если не влезает в доступную ширину
+              _MarqueeText(
+                text: (_otherId != null &&
                         (_profiles[_otherId!]?['name'] as String?)?.trim().isNotEmpty == true)
                     ? _profiles[_otherId!]!['name'] as String
                     : widget.title,
                 style: const TextStyle(fontWeight: FontWeight.w700),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
               if (_showRole)
                 Text(
@@ -1629,6 +1631,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Text('ID чата: ${_conv!['public_id']}',
                     style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
             ],
+          ),
           ),
         ),
         // Полоса объявления под шапкой: название и цена. Нажатие открывает объявление.
@@ -2721,12 +2724,15 @@ class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderSta
 
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(seconds: 7));
-  Timer? _delay;
+  static const _speed = 40.0; // скорость движения, px в секунду
+  static const _pause = 1.0; // стоим в начальной точке 1 секунду в каждом круге
   bool _scrolling = false;
+  double _shift = 0; // на сколько px едем, чтобы вторая копия встала на место первой
+
+  double get _cycle => _pause + _shift / _speed; // секунды на один круг
 
   @override
   void dispose() {
-    _delay?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -2734,14 +2740,16 @@ class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderSta
   void _setScrolling(bool on) {
     if (on == _scrolling) return;
     _scrolling = on;
-    _delay?.cancel();
     _c.stop();
     _c.value = 0;
-    if (on) {
-      _delay = Timer(const Duration(seconds: 1), () {
-        if (mounted && _scrolling) _c.repeat();
-      });
-    }
+    if (on) _run();
+  }
+
+  /// Запускает бесконечный круг: пауза в начале, плавный проход влево, мгновенный возврат
+  /// (копии текста совпадают, поэтому возврат не виден).
+  void _run() {
+    _c.duration = Duration(milliseconds: (_cycle * 1000).round());
+    _c.repeat();
   }
 
   @override
@@ -2754,18 +2762,28 @@ class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderSta
       )..layout();
       final textW = tp.width;
       final overflow = textW > cons.maxWidth;
+      _shift = overflow ? textW + _gap : 0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _setScrolling(overflow);
+        if (!mounted) return;
+        if (overflow != _scrolling) {
+          _setScrolling(overflow);
+        } else if (overflow && _c.duration?.inMilliseconds != (_cycle * 1000).round()) {
+          // Текст или ширина поменялись во время прокрутки: пересчитываем круг
+          _run();
+        }
       });
       if (!overflow) {
         return Text(widget.text, style: widget.style, maxLines: 1);
       }
-      final shift = textW + _gap;
       return ClipRect(
         child: AnimatedBuilder(
           animation: _c,
-          builder: (_, __) => Transform.translate(
-            offset: Offset(-_c.value * shift, 0),
+          builder: (_, __) {
+            // Положение по времени внутри круга: стоим _pause, затем едем с постоянной скоростью
+            final t = _c.value * _cycle;
+            final moved = ((t - _pause).clamp(0.0, _shift / _speed) * _speed).toDouble();
+            return Transform.translate(
+            offset: Offset(-moved, 0),
             child: OverflowBox(
               maxWidth: double.infinity,
               alignment: Alignment.centerLeft,
@@ -2778,7 +2796,8 @@ class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderSta
                 ],
               ),
             ),
-          ),
+            );
+          },
         ),
       );
     });
