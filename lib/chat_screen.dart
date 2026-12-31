@@ -1611,13 +1611,15 @@ class _ChatScreenState extends State<ChatScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Имя едет, только если не влезает в доступную ширину
-              _MarqueeText(
-                text: (_otherId != null &&
+              // Имя как раньше: одной строкой, если не влезает — обрезается многоточием
+              Text(
+                (_otherId != null &&
                         (_profiles[_otherId!]?['name'] as String?)?.trim().isNotEmpty == true)
                     ? _profiles[_otherId!]!['name'] as String
                     : widget.title,
                 style: const TextStyle(fontWeight: FontWeight.w700),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               if (_showRole)
                 Text(
@@ -2594,11 +2596,12 @@ String _lastSeenText(DateTime seen) {
   final now = DateTime.now().toUtc().add(const Duration(hours: 5));
   final hm = '${two(t.hour)}:${two(t.minute)}';
   bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
-  if (sameDay(t, now)) return '${tr('был(а) сегодня в', 'охирин бор имрӯз соати')} $hm';
+  // Форматы: «Был в 18:45», «Вчера в 16:30», «Был в 28.12.2026»
+  if (sameDay(t, now)) return '${tr('Был в', 'Дар')} $hm';
   if (sameDay(t, now.subtract(const Duration(days: 1)))) {
-    return '${tr('был(а) вчера в', 'охирин бор дирӯз соати')} $hm';
+    return '${tr('Вчера в', 'Дирӯз дар')} $hm';
   }
-  return '${tr('был(а)', 'охирин бор')} ${two(t.day)}.${two(t.month)}.${t.year} ${tr('в', 'соати')} $hm';
+  return '${tr('Был в', 'Дар')} ${two(t.day)}.${two(t.month)}.${t.year}';
 }
 
 /// Запись о звонке в переписке: статус и время разговора.
