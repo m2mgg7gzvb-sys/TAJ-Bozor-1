@@ -2153,14 +2153,14 @@ class _ChatScreenState extends State<ChatScreen> {
                           children: [
                             // Микрофон во время записи чуть увеличивается
                             AnimatedScale(
-                              scale: _recording ? 1.25 : 1.0,
+                              scale: _recording ? 1.7 : 1.0,
                               duration: const Duration(milliseconds: 180),
                               curve: Curves.easeOut,
                               child: button,
                             ),
                             if (showLock)
                               Positioned(
-                                bottom: 62,
+                                bottom: 96,
                                 child: AnimatedOpacity(
                                   opacity: 1,
                                   duration: const Duration(milliseconds: 150),
