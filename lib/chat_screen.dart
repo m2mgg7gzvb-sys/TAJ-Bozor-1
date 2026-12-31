@@ -903,6 +903,44 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// Имя, роль и время захода: отдельная строка под верхней панелью, на всю ширину.
+  /// Значки WhatsApp, Telegram, звонок и меню остаются в верхней панели и не сжимают имя.
+  Widget _headerInfo() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _otherId == null ? null : () => _openProfile(_otherId!),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(88, 0, 12, 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Имя едет, только если не влезает в ширину строки
+            _MarqueeText(
+              text: (_otherId != null &&
+                      (_profiles[_otherId!]?['name'] as String?)?.trim().isNotEmpty == true)
+                  ? _profiles[_otherId!]!['name'] as String
+                  : widget.title,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            if (_showRole)
+              Text(
+                _otherId != null && _conv?['seller_id'] == _otherId
+                    ? tr('Продавец', 'Фурӯшанда')
+                    : tr('Покупатель', 'Харидор'),
+                style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w700),
+              ),
+            if (_statusWidget() != null) _statusWidget()!,
+            // ID чата в шапке только там, где нет меню с троеточием (поддержка, чат сотрудника)
+            if (_conv?['public_id'] != null && !_hasChatMenu)
+              Text('ID чата: ${_conv!['public_id']}',
+                  style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget? _statusWidget() {
     if (_otherId == null) return null;
     const base = TextStyle(fontSize: 12, fontWeight: FontWeight.w600);
@@ -1599,47 +1637,15 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ],
               ),
-        title: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // Нажатие на имя открывает профиль собеседника.
-          onTap: _otherId == null ? null : () => _openProfile(_otherId!),
-          // Справа оставляем отступ до значков WhatsApp и Telegram: текст до них не доходит
-          child: Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Имя едет, только если не влезает в доступную ширину
-              _MarqueeText(
-                text: (_otherId != null &&
-                        (_profiles[_otherId!]?['name'] as String?)?.trim().isNotEmpty == true)
-                    ? _profiles[_otherId!]!['name'] as String
-                    : widget.title,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              if (_showRole)
-                Text(
-                _otherId != null && _conv?['seller_id'] == _otherId
-                    ? tr('Продавец', 'Фурӯшанда')
-                    : tr('Покупатель', 'Харидор'),
-                style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w700),
-              ),
-              if (_statusWidget() != null) _statusWidget()!,
-              // ID чата в шапке только там, где нет меню с троеточием (поддержка, чат сотрудника)
-              if (_conv?['public_id'] != null && !_hasChatMenu)
-                Text('ID чата: ${_conv!['public_id']}',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w500)),
-            ],
-          ),
-          ),
-        ),
-        // Полоса объявления под шапкой: название и цена. Нажатие открывает объявление.
-        bottom: _listing == null
-            ? null
-            : PreferredSize(
-                preferredSize: const Size.fromHeight(70),
-                child: Padding(
+        // Имя и статус — строка под верхней панелью (_headerInfo), полоса объявления — ниже неё
+        bottom: PreferredSize(
+                preferredSize: Size.fromHeight(_listing == null ? 72 : 142),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _headerInfo(),
+                    if (_listing != null)
+                Padding(
                   padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
                   child: Material(
                     color: darkMode.value ? AppColors.surface.withValues(alpha: 0.92) : Colors.white.withValues(alpha: 0.85),
@@ -1693,6 +1699,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                     ),
                   ),
+                ),
+                  ],
                 ),
               ),
         actions: [
