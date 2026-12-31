@@ -942,10 +942,10 @@ class _ChatScreenState extends State<ChatScreen> {
           overflow: TextOverflow.ellipsis,
           style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
     }
-    // Время захода: едет всегда, как в примере
-    return _MarqueeText(
-        text: _lastSeenText(seen),
-        always: true,
+    // Время захода: статичная строка, без анимации
+    return Text(_lastSeenText(seen),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
