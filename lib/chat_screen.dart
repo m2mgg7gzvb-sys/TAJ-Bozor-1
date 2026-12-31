@@ -980,9 +980,10 @@ class _ChatScreenState extends State<ChatScreen> {
           overflow: TextOverflow.ellipsis,
           style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
     }
-    // Время захода: едет, только если не влезает между аватаром и значками
+    // Время захода: едет всегда, как в примере
     return _MarqueeText(
         text: _lastSeenText(seen),
+        always: true,
         style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
@@ -2724,10 +2725,12 @@ class _TypingStatusState extends State<_TypingStatus> with SingleTickerProviderS
 
 /// Строка, которая не помещается по ширине: стоит секунду, потом едет по кругу в своей дорожке.
 class _MarqueeText extends StatefulWidget {
-  const _MarqueeText({required this.text, required this.style});
+  const _MarqueeText({required this.text, required this.style, this.always = false});
 
   final String text;
   final TextStyle style;
+  // true — едет всегда (строка «последний заход»), false — только если не влезает (имя)
+  final bool always;
 
   @override
   State<_MarqueeText> createState() => _MarqueeTextState();
@@ -2775,7 +2778,7 @@ class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderSta
         textDirection: TextDirection.ltr,
       )..layout();
       final textW = tp.width;
-      final overflow = textW > cons.maxWidth;
+      final overflow = widget.always || textW > cons.maxWidth;
       _shift = overflow ? textW + _gap : 0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
