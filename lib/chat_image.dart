@@ -101,17 +101,25 @@ class _ChatImageState extends State<ChatImage> {
     if (_failed) return failed;
     final url = _url;
     if (url == null) return placeholder;
+    // В ленте показываем середину фото: по 15% сверху и снизу обрезаем
     return GestureDetector(
       onTap: () => _openViewer(url),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: maxW, maxHeight: maxH),
-          child: Image.network(
-            url,
-            fit: BoxFit.contain,
-            loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
-            errorBuilder: (_, __, ___) => failed,
+          child: ClipRect(
+            child: Align(
+              alignment: Alignment.center,
+              heightFactor: 0.7,
+              child: Image.network(
+                url,
+                width: maxW,
+                fit: BoxFit.fitWidth,
+                loadingBuilder: (context, child, progress) => progress == null ? child : placeholder,
+                errorBuilder: (_, __, ___) => failed,
+              ),
+            ),
           ),
         ),
       ),
@@ -163,7 +171,9 @@ class _ImageViewer extends StatelessWidget {
                 right: 8,
                 child: IconButton(
                   tooltip: 'Закрыть',
-                  icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+                  // Тёмная подложка, чтобы крестик читался и на белых фото
+                  style: IconButton.styleFrom(backgroundColor: Colors.black45),
+                  icon: Icon(Icons.close_rounded, color: AppColors.primary, size: 28),
                   onPressed: () => Navigator.of(context).maybePop(),
                 ),
               ),

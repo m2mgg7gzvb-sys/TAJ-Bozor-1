@@ -933,10 +933,16 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       );
     }
-    if (seen == null) return null;
-    // Если время не помещается в шапку, строка едет по своей дорожке (как в примере)
-    return _MarqueeText(
-        text: _lastSeenText(seen),
+    // Время не помещается — обрезаем многоточием, без бегущей строки (она ломала вёрстку шапки)
+    if (seen == null) {
+      return Text(tr('Не в сети', 'Аз хат монда'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
+    }
+    return Text(_lastSeenText(seen),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: base.copyWith(color: AppColors.muted, fontWeight: FontWeight.w500));
   }
 
@@ -1942,7 +1948,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
                     );
                     final bubble = _SwipeReply(
-                      // Свайп сообщения влево — ответить на него
+                      // Свои сообщения — свайп влево, чужие — свайп вправо
+                      mine: m['sender_id'] == _me,
                       onReply: () {
                         setState(() => _replyTo = m);
                         _inputFocus.requestFocus();
@@ -2080,23 +2087,45 @@ class _ChatScreenState extends State<ChatScreen> {
                           clipBehavior: Clip.none,
                           alignment: Alignment.center,
                           children: [
-                            button,
+                            // Микрофон во время записи чуть увеличивается
+                            AnimatedScale(
+                              scale: _recording ? 1.25 : 1.0,
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOut,
+                              child: button,
+                            ),
                             if (showLock)
                               Positioned(
-                                bottom: 56,
-                                child: Opacity(
-                                  opacity: lockOpacity,
-                                  child: Container(
-                                    width: 40,
-                                    height: 64,
-                                    decoration: _raised(color: _theirBubble, radius: 20),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(Icons.lock_outline_rounded, color: AppColors.primary, size: 20),
-                                        const SizedBox(height: 2),
-                                        Icon(Icons.keyboard_arrow_up_rounded, color: AppColors.primary, size: 20),
-                                      ],
+                                bottom: 62,
+                                child: AnimatedOpacity(
+                                  opacity: 1,
+                                  duration: const Duration(milliseconds: 150),
+                                  child: AnimatedScale(
+                                    // Замок растёт, когда палец почти дотянул до блокировки
+                                    scale: 1 + 0.25 * lockOpacity,
+                                    duration: const Duration(milliseconds: 120),
+                                    child: Container(
+                                      width: 44,
+                                      height: 72,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primary,
+                                        borderRadius: BorderRadius.circular(22),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.primary.withValues(alpha: 0.4),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.lock_rounded, color: Colors.white, size: 20),
+                                          SizedBox(height: 2),
+                                          Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white, size: 22),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2627,10 +2656,12 @@ class _MarqueeTextState extends State<_MarqueeText> with SingleTickerProviderSta
 
 /// Свайп сообщения вправо: при сдвиге больше 60 px открывает ответ на сообщение.
 class _SwipeReply extends StatefulWidget {
-  const _SwipeReply({required this.child, required this.onReply});
+  const _SwipeReply({required this.child, required this.onReply, this.mine = false});
 
   final Widget child;
   final VoidCallback onReply;
+  // Своё сообщение (справа) тянем влево, сообщение собеседника (слева) — вправо
+  final bool mine;
 
   @override
   State<_SwipeReply> createState() => _SwipeReplyState();
@@ -2661,36 +2692,38 @@ class _SlideUpIn extends StatelessWidget {
 }
 
 class _SwipeReplyState extends State<_SwipeReply> {
-  // Свайп влево: сообщение сдвигается влево, значок ответа появляется справа
   static const _maxShift = 80.0;
   static const _trigger = 60.0;
-  double _dx = 0; // отрицательное значение — сдвиг влево
+  double _dist = 0; // на сколько сдвинуто в сторону свайпа (всегда ≥ 0)
+
+  // Направление: свои — влево (-1), чужие — вправо (+1)
+  double get _dir => widget.mine ? -1.0 : 1.0;
 
   @override
   Widget build(BuildContext context) {
-    final progress = (-_dx / _trigger).clamp(0.0, 1.0).toDouble();
+    final progress = (_dist / _trigger).clamp(0.0, 1.0).toDouble();
     return Stack(
-      alignment: Alignment.centerRight,
+      // Значок ответа с той стороны, куда тянем: справа для своих, слева для чужих
+      alignment: widget.mine ? Alignment.centerRight : Alignment.centerLeft,
       children: [
-        // Значок ответа появляется по мере сдвига
         Opacity(
           opacity: progress,
           child: Padding(
-            padding: const EdgeInsets.only(right: 4),
+            padding: EdgeInsets.only(left: widget.mine ? 0 : 4, right: widget.mine ? 4 : 0),
             child: Icon(Icons.reply_rounded, color: AppColors.primary, size: 22),
           ),
         ),
         GestureDetector(
           behavior: HitTestBehavior.translucent,
           onHorizontalDragUpdate: (d) {
-            setState(() => _dx = (_dx + d.delta.dx).clamp(-_maxShift, 0.0).toDouble());
+            setState(() => _dist = (_dist + d.delta.dx * _dir).clamp(0.0, _maxShift).toDouble());
           },
           onHorizontalDragEnd: (_) {
-            if (-_dx >= _trigger) widget.onReply();
-            setState(() => _dx = 0);
+            if (_dist >= _trigger) widget.onReply();
+            setState(() => _dist = 0);
           },
-          onHorizontalDragCancel: () => setState(() => _dx = 0),
-          child: Transform.translate(offset: Offset(_dx, 0), child: widget.child),
+          onHorizontalDragCancel: () => setState(() => _dist = 0),
+          child: Transform.translate(offset: Offset(_dist * _dir, 0), child: widget.child),
         ),
       ],
     );
